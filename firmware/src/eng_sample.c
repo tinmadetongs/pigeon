@@ -192,6 +192,9 @@ static inline int32_t sample_next(const smp_zone_t *z, voice_t *v, int loop)
     return v->s[0];
 }
 
+#if FELUCCA_KO
+static void cr_seek(int p,uint32_t a,uint32_t b);
+#endif
 static void sample_note_on(track_t *t, voice_t *v)
 {
     uint32_t si = (uint32_t)t->p[P_E0] % SMP_NALL, i, zi = 0xFFFFu, width = 128u;
@@ -236,6 +239,10 @@ static void sample_note_on(track_t *t, voice_t *v)
     if (ko_kit(t)) {                                /* unloaded pads are silent */
         if (zi == 0xFFFFu || smp_set_missing(si))
             v->s[6] = 1;
+        int pad=v->note-60;
+        if((unsigned)pad<16 && cuts[pad].a && !v->s[6]){
+            v->ph[0]=cuts[pad].a;v->s[0]=cr_pred[pad];v->s[1]=cr_idx[pad];
+        }
         v->gate = 0;                               /* sequencer gate length does not truncate a hit */
     }
 #endif
@@ -275,9 +282,12 @@ static void sample_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, cons
     uint32_t r = pow2_q16(d16), stepq = (r >> 8) * (z->rate >> 8);   /* Q16 samples per output */
     int32_t bits = p[P_E2], lp = 4000 + ((clamp((p[P_E4] << 8) + m->cutoff, 0, 127 << 8) * 28767) >> 15);
     int32_t drv = p[P_E6], sh = bits / 10;
-    int loop = p[P_E3];
+    int loop = p[P_E3];uint32_t end=z->n;
 #if FELUCCA_KO
-    if (ko_kit(t)) loop = 0;
+    if (ko_kit(t)){
+        loop=0;unsigned pad=v->note-60;
+        if(pad<16 && cuts[pad].b && cuts[pad].b<end)end=cuts[pad].b;
+    }
 #endif
     if (v->s[6] || !z->n) {
         v->active = 0;
@@ -291,7 +301,7 @@ static void sample_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, cons
         while (frac >= 65536u) {
             frac -= 65536u;
             v->s[2] = v->s[3];
-            if (v->ph[0] >= z->n) {                   /* one-shot reached its end */
+            if (v->ph[0] >= end) {                   /* one-shot reached its end */
                 v->s[6] = 1;
                 v->s[3] = 0;
                 if (frac >= 65536u) {                /* past the last sample-to-zero interval */

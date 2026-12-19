@@ -125,6 +125,6 @@ static void slc_store_boot(void)
 {
     slc_man_load = slc_store_load;
 #if FELUCCA_KO
-    ko_load_hook = ko_store_load;
+    ko_load_hook = ko_store_load;cs_io=cs_storage;
 #endif
 }   /* persist_boot: before the slot scans */

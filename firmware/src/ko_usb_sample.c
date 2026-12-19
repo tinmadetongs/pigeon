@@ -2,16 +2,17 @@
 /* Main-loop writer. Record into unused, pre-erased pool sectors. Existing bank
  * remains readable until explicit SAVE; cancel/error leaves its header untouched.
  * Saving rewrites the header sector, with the same power-cut limitation as bank
- * upload. USB recordings use mono 22.05 kHz IMA ADPCM, never an IRQ-time MP3 encode. */
+ * upload. USB recordings use mono rate-selectable IMA ADPCM, never an IRQ-time MP3 encode. */
 #ifndef USB_SAMPLE_ARM
 #define USB_SAMPLE_ARM() usb_sample_hw_begin()
 #endif
+#include "crow_rate.h"
 static uint32_t ko_usb_phys(uint32_t off){uint32_t avail;return ko_bank_phys(off,&avail);}
 static int ko_usb_write(uint32_t off,const uint8_t *data,uint32_t n){
  while(n){uint32_t avail,phys=ko_bank_phys(off,&avail),take=n<avail?n:avail;if(!avail || st_prog(phys,data,take))return 0;off+=take;data+=take;n-=take;}return 1;
 }
 /* Unsaved take audition reads pre-erased audio only; no bank header changes.
- * Decode at 22.05 kHz, duplicate each sample at the 44.1 kHz mixer rate. */
+ * Advance by 2, 3 or 4 eighths of a native frame per 44.1 kHz output frame. */
 static int32_t ko_usb_decode(uint32_t code);
 static void ko_usb_audition(void){
  if(ko_usb.state!=4)return;
@@ -22,7 +23,7 @@ static void ko_usb_audition(void){
    if(!(pos&8191u))fm1_wdt_feed();
    ko_usb_decode((ko_bank_byte(ko_usb.start+(pos>>1))>>((pos&1u)*4u))&15u);
   }
-  RING_PUBLISH();ko_usb.preview=ko_usb.trim_a*2u+1u;
+  RING_PUBLISH();ko_usb.preview=ko_usb.trim_a*8u+1u;
  }
  ui.force=1;
 }
@@ -37,14 +38,14 @@ static int32_t ko_usb_decode(uint32_t code){
 static void ko_usb_audio(uint32_t n){
  for(uint32_t i=0;i<n && ko_usb.preview;i++){
   uint32_t pos=ko_usb.preview-1u;
-  if(pos>=ko_usb.trim_b*2u){ko_usb.preview=0;break;}
-  if(!(pos&1u))ko_usb_decode((ko_bank_byte(ko_usb.start+(pos>>2))>>((pos&2u)*2u))&15u);
-  mix_l[i]+=ko_usb.preview_pred;mix_r[i]+=ko_usb.preview_pred;ko_usb.preview++;
+  if(pos>=ko_usb.trim_b*8u){ko_usb.preview=0;break;}
+  if((pos&7u)<CR_FACTOR)ko_usb_decode((ko_bank_byte(ko_usb.start+(pos>>4))>>((pos&8u)>>1))&15u);
+  mix_l[i]+=ko_usb.preview_pred;mix_r[i]+=ko_usb.preview_pred;ko_usb.preview+=CR_FACTOR;
  }
 }
 static void ko_usb_trim_turn(uint32_t k,int32_t delta){
  if(ko_usb.state!=4 || k>3 || !delta)return;
- ko_usb.preview=0;delta*=k<2?22:2205;
+ ko_usb.preview=0;delta*=k<2?CR_HZ/1000:CR_HZ/10;
  if(!(k&1u))ko_usb.trim_a=(uint32_t)clamp((int32_t)ko_usb.trim_a+delta,0,(int32_t)ko_usb.trim_b-64);
  else ko_usb.trim_b=(uint32_t)clamp((int32_t)ko_usb.trim_b+delta,(int32_t)ko_usb.trim_a+64,(int32_t)ko_usb.samples);
  ui.force=1;
@@ -52,7 +53,11 @@ static void ko_usb_trim_turn(uint32_t k,int32_t delta){
 static void ko_usb_option(uint32_t k,int32_t delta){
  if(ko_usb.state || !delta)return;
  if(k==0)ko_rec_options.threshold=(uint8_t)clamp(ko_rec_options.threshold+delta,0,100);
- if(k==1){ko_rec_options.seconds=(uint8_t)clamp(ko_rec_options.seconds+delta,0,45);ko_rec_options.bars=0;}
+ if(k==1){ko_rec_options.seconds=(uint8_t)clamp(ko_rec_options.seconds+delta,0,87);ko_rec_options.bars=0;}
+ if(k==3){
+  int32_t choice=clamp((ko_rec_options.rate==5?-1:(int32_t)ko_rec_options.rate)-delta,-1,2);
+  ko_rec_options.rate=choice<0?5:choice;
+ }
  if(k==2){ko_rec_options.bars=(uint8_t)clamp(ko_rec_options.bars+delta,0,32);ko_rec_options.seconds=0;}
  ui.force=1;
 }
@@ -74,10 +79,10 @@ static uint32_t ko_usb_remaining(void){
  if(ko_usb.state && ko_usb.limit<limit)limit=ko_usb.limit;
  if(!ko_usb.state){
   if(song.sel==1){uint32_t other=16;for(uint32_t i=0;i<ko_bank.kit_n;i++)if(i!=ko_kit_pad){uint32_t j=0;for(;j<i;j++)if(j!=ko_kit_pad && ko_bank.zone[j].off==ko_bank.zone[i].off && ko_bank.zone[j].n==ko_bank.zone[i].n)break;if(j==i)other+=(ko_bank.zone[i].n+1u)/2u;}limit=bytes>other+4096u?bytes-other:0;}
-  uint32_t requested=ko_rec_options.bars?(uint32_t)ko_rec_options.bars*5292000u/(uint32_t)(song.g[G_BPM]>0?song.g[G_BPM]:120):(uint32_t)ko_rec_options.seconds*22050u;
+  uint32_t requested=cr_requested();
   if(requested && requested<limit)limit=requested;
  }
- return samples>=limit?0u:(limit-samples)/22050u;
+ return samples>=limit?0u:(limit-samples)*2u/(11025u*CR_FACTOR);
 }
 static void ko_usb_discard(void){ko_usb.preview=0;usb_sample.armed=0;ko_usb.state=0;ko_usb.error=0;ko_usb.samples=0;ui.force=1;}
 static void ko_usb_stop(void){usb_sample.armed=0;if(ko_usb.state==1)ko_usb.state=2;ui.force=1;}
@@ -104,7 +109,7 @@ static uint32_t ko_usb_encode(int32_t sample){
 static void ko_usb_poll(void){
  if(ko_usb.state!=1 && ko_usb.state!=2)return;
  if(usb_sample.fault || !usb.config || usb.suspended){ko_usb_fail(usb_sample.fault?10u+usb_sample.fault:!usb.config?15u:16u);return;}
- uint32_t n=usb_sample.write-usb_sample.read;RING_PUBLISH();if(n>256u)n=256u;
+ uint32_t n=usb_sample.write-usb_sample.read;RING_PUBLISH();if(n>512u)n=512u;
  for(uint32_t i=0;i<n;i++){
   int32_t sample=usb_sample_pcm[usb_sample.read&(USB_SAMPLE_N-1u)];
   RING_PUBLISH();usb_sample.read++;
@@ -113,6 +118,7 @@ static void ko_usb_poll(void){
    if(level*100u<(uint32_t)ko_rec_options.threshold*32768u)continue;
    ko_usb.triggered=1;ui.force=1;
   }
+  if(!cr_convert(&sample))continue;
   uint32_t nibble=ko_usb_encode(sample);
   if(!(ko_usb.samples&1u))ko_usb.half=(uint8_t)nibble;
   else ko_usb.page[ko_usb.fill++]=ko_usb.half|(uint8_t)(nibble<<4);
@@ -124,7 +130,11 @@ static void ko_usb_poll(void){
   if(ko_usb.samples&1u)ko_usb.page[ko_usb.fill++]=ko_usb.half;
   if(!ko_usb_flush())return;
   if(ko_usb.samples<64){ko_usb_fail(2);return;}
-  ko_usb.trim_b=ko_usb.samples;ko_usb.state=4;ui.force=1;
+  ko_usb.trim_b=ko_usb.samples;ko_usb.state=4;
+#if FELUCCA_KO_MAINT
+  ko_usb.ask=ko_usb.target!=2;
+#endif
+  ui.force=1;
  }
 }
 static void ko_usb_start(void){
@@ -140,7 +150,7 @@ static void ko_usb_start(void){
  uint32_t start=ko_bank_active?(ko_bank.used+4095u)&~4095u:KO_BANK_HEAD;
  uint32_t end=(KO_BANK_SIZE-1024u)&~255u;
  if(start>=end || end-start<4096u){ui_message("SAMPLE POOL FULL");return;}
- memset(&ko_usb,0,sizeof ko_usb);ko_usb.start=start;ko_usb.capacity=end-start;ko_usb.target=song.sel==1?2u:song.sel==2;ko_usb.pad=ko_kit_pad;
+ memset(&cr_filter,0,sizeof cr_filter);memset(&ko_usb,0,sizeof ko_usb);ko_usb.start=start;ko_usb.capacity=end-start;ko_usb.target=song.sel==1?2u:song.sel==2;ko_usb.pad=ko_kit_pad;
  if(ko_usb.capacity>512u*1024u)ko_usb.capacity=512u*1024u;
  if(ko_usb.target==2){
   uint32_t other=16;
@@ -149,7 +159,7 @@ static void ko_usb_start(void){
   ko_usb.capacity=(ko_usb.capacity-other)/2u;
  }
  ko_usb.limit=ko_usb.capacity*2u;ko_usb.triggered=!ko_rec_options.threshold;
- uint32_t requested=ko_rec_options.bars?(uint32_t)ko_rec_options.bars*5292000u/(uint32_t)(song.g[G_BPM]>0?song.g[G_BPM]:120):(uint32_t)ko_rec_options.seconds*22050u;
+ uint32_t requested=cr_requested();
  if(requested && requested<ko_usb.limit)ko_usb.limit=requested;
  ko_rec_options.reclaim=0;
  // All erasing precedes arming. Already blank sectors need no erase cycle.
@@ -214,39 +224,135 @@ static void ko_usb_commit(uint32_t used){
 #else
  if(st_erase(ko_usb_phys(0)) || !ko_usb_write(0,st_buf,ST_PAYLOAD_MAX) || !ko_usb_write(ST_PAYLOAD_MAX,ko_usb.page,256)){ko_usb_fail(3);return;}
 #endif
- ko_comp_t kit_comp=ko_states[0].comp[1];uint8_t kit_quant=ko_quantize[1];
- if(ko_usb.target==2)memcpy(ko_usb.wave,ko_kit_params,sizeof ko_kit_params);
- song.sel=ko_usb.target==2?1u:ko_usb.target*2u;ko_usb_discard();ko_bank_scan();smp_user_gen++;ko_prepare();
- if(ko_usb.target==2){ko_states[0].comp[1]=kit_comp;ko_quantize[1]=kit_quant;memcpy(ko_kit_params,ko_usb.wave,sizeof ko_kit_params);ko_kit_params[ko_usb.pad]=(ko_pad_params_t){.level=127};ko_kit_pad=ko_usb.pad;ko.dirty=1;ko.view=16;}
+ song.sel=ko_usb.target==2?1u:ko_usb.target*2u;
+ ko_usb_discard();ko_bank_scan();smp_user_gen++;
+ /* The kit was rebuilt locally. Keep the live kit controls and sequence,
+  * and prevent a metadata reload from restoring the old pad settings. */
+ if(ko_usb.target==2){
+  ko_states[0].kit_crc=ko_bank_kit_crc;
+  ko_states[0].dirty=1;
+ }
+ ko_prepare();
+ if(ko_usb.target==2){
+  for(uint32_t k=0;k<(ko_usb.copies?ko_usb.copies:1u);k++)
+   {cuts[ko_usb.pad+k]=(cr_cut_t){0,0};if(!ko_usb.crop)ko_kit_params[ko_usb.pad+k]=(ko_pad_params_t){.level=127};}
+  if(ko_usb.remove_pad==2)ko_kit_defaults();
+  ko_kit_pad=ko_usb.pad;ko.dirty=1;ko.view=16;
+ }
  else ko.view=0;
 #if FELUCCA_KO_MAINT
- if(ko_keep_pending){ko_restore(&ko_keep_table);ko_alternate[ko_id()]=ko_keep_table;ko_layout[ko_id()]=0;ko.dirty=1;ko.revision++;ko_store_sector(1);}
+ /* A repeated recording can have the same audio CRC as a previous manual layout. */
+ if(!ko_keep_pending && ko_usb.target<2 && ko_table()->n){
+  ko_default_table(&ko_keep_table);ko_keep_pending=1;
+ }
+ if(ko_keep_pending){ko_restore(&ko_keep_table);ko_select(0);ko.undo_valid=0;ko_alternate[ko_id()]=ko_keep_table;ko_layout[ko_id()]=0;ko.dirty=1;ko.revision++;ko_store_sector(1);}
 #endif
  ui_message("TAKE SAVED");
 }
 static void ko_usb_save_pad(void){
+#if FELUCCA_KO_MAINT
+ int retry=ko_usb.copies || ko_usb.remove_pad;
+plan:;
+#endif
  uint32_t begin=(ko_usb.start+ko_usb.written+255u)&~255u,used=begin,n=ko_bank.kit_n;
- if(n<=ko_usb.pad)n=ko_usb.pad+1u;
+ uint32_t end=ko_usb.pad+(ko_usb.copies?ko_usb.copies:1u);
+ if(ko_usb.remove_pad){
+  /* Preserve every other pad number, but trim empty trailing slots. */
+  if(ko_usb.remove_pad==2)n=0;
+  while(n && (n-1==ko_usb.pad || ko_bank.zone[n-1].n<=2))n--;
+ }else if(n<end)n=end;
  uint32_t src[16],bytes[16],position[16];
  for(uint32_t i=0;i<n;i++){
+#if FELUCCA_KO_MAINT
+  if(i-ko_usb.pad<ko_usb.copies){
+   src[i]=i; /* bank data begins at 4096, these are unique markers */
+   bytes[i]=(ko_keep_ranges[i-ko_usb.pad].out+1u)/2u;
+  }else
+#endif
+  {
+  if(ko_usb.remove_pad && (i==ko_usb.pad || ko_bank.zone[i].n<=2)){
+   src[i]=~0u;bytes[i]=1;
+  }else{
   src[i]=i==ko_usb.pad?ko_usb.start:i<ko_bank.kit_n?ko_bank.kit_off+ko_bank.zone[i].off:~0u;
   bytes[i]=i==ko_usb.pad?ko_usb.written:i<ko_bank.kit_n?(ko_bank.zone[i].n+1u)/2u:1u;
+  }
+  }
   uint32_t j=0;for(;j<i;j++)if(src[i]==src[j] && bytes[i]==bytes[j])break;
   position[i]=j<i?position[j]:used-begin;if(j==i)used+=bytes[i];
  }
- if(used>KO_BANK_SIZE){ko_usb_fail(3);return;}
+ if(ko_usb.crop && used-begin>=ko_bank.kit_len){ko_usb_fail(3);return;}
+ if(used>KO_BANK_SIZE){
+#if FELUCCA_KO_MAINT
+  /* Only retry before any write. Rebuild offsets after moving the live kit. */
+  if(retry){
+   retry=0;ko_usb.state=0;
+   if(ko_reclaim()){
+    ko_usb.start=(ko_bank.used+4095u)&~4095u;ko_usb.state=5;
+    goto plan;
+   }
+  }
+#endif
+  ko_usb_fail(3);return;
+ }
  for(uint32_t off=(ko_usb.start+ko_usb.written+4095u)&~4095u;off<used;off+=4096u)if(st_erase(ko_usb_phys(off))){ko_usb_fail(3);return;}
  ko_bank_read(0,st_buf,ST_PAYLOAD_MAX);ko_bank_hdr_t *h=(ko_bank_hdr_t *)st_buf;
- h->kit_off=begin;h->kit_len=used-begin;h->kit_n=n;
+ h->kit_off=n?begin:KO_BANK_HEAD;h->kit_len=used-begin;h->kit_n=n;
+ if(!n)used=ko_bank.used;
+ if(ko_usb.remove_pad)memset(h->zone+n,0,(16-n)*sizeof h->zone[0]);
  for(uint32_t i=0;i<n;i++){
   uint32_t j=0;for(;j<i;j++)if(position[j]==position[i])break;
+#if FELUCCA_KO_MAINT
+  if(i-ko_usb.pad<ko_usb.copies){
+   /* Tail-only crops retain the original ADPCM bytes. */
+   if(ko_usb.crop && !cuts[i].a){
+    src[i]=ko_bank.kit_off+ko_bank.zone[i].off;
+    ko_usb.samples=ko_keep_ranges[0].out;
+   }else{
+   /* Encode straight into the replacement kit. Each pad starts a fresh IMA stream. */
+   ko_usb.start=begin+position[i];ko_usb.written=ko_usb.samples=0;
+   ko_usb.predictor=ko_usb.index=0;
+   if(!crow_encode_range(i-ko_usb.pad)){ko_usb_fail(3);return;}
+   if(ko_usb.samples&1u)ko_usb.page[ko_usb.fill++]=ko_usb.half;
+   if(!ko_usb_flush() || ko_usb.written!=bytes[i]){ko_usb_fail(3);return;}
+   }
+  }
+  if(src[i]>=KO_BANK_HEAD)
+#endif
   if(j==i)for(uint32_t at=0;at<bytes[i];at+=256){uint32_t count=bytes[i]-at;if(count>256)count=256;fm1_wdt_feed();if(src[i]==~0u)memset(ko_usb.page,0,count);else ko_bank_read(src[i]+at,ko_usb.page,count);if(!ko_usb_write(begin+position[i]+at,ko_usb.page,count)){ko_usb_fail(3);return;}}
-  smp_zone_t z=i<ko_bank.kit_n?ko_bank.zone[i]:(smp_zone_t){.n=2,.le=1,.rate=32768,.root16=(60+i)*16,.lo=60+i,.hi=60+i};
-  if(i==ko_usb.pad)z=(smp_zone_t){.n=ko_usb.samples,.le=ko_usb.samples-1,.rate=32768,.root16=(60+i)*16,.lo=60+i,.hi=60+i};
+  smp_zone_t z=src[i]!=~0u && i<ko_bank.kit_n?ko_bank.zone[i]:(smp_zone_t){.n=2,.le=1,.rate=32768,.root16=(60+i)*16,.lo=60+i,.hi=60+i};
+  if(!ko_usb.remove_pad && i>=ko_usb.pad && i<end)z=(smp_zone_t){.n=ko_usb.samples,.le=ko_usb.samples-1,.rate=crow_q16[ko_rec_options.rate],.root16=(60+i)*16,.lo=60+i,.hi=60+i};
+#if FELUCCA_KO_MAINT
+  if(ko_usb.crop && i==ko_usb.pad)z.rate=ko_bank.zone[i].rate;
+  else if(i-ko_usb.pad<ko_usb.copies)z.rate=crow_q16[ko_keep_ranges[i-ko_usb.pad].rate_id];
+#endif
   z.off=position[i];h->zone[i]=z;
  }
  ko_usb_commit(used);
 }
+#if FELUCCA_KO_MAINT
+static int crow_remove_pad(uint32_t pad){return crow_pad_edit(pad,0);}
+static int crow_pad_edit(uint32_t pad,int crop){
+ int all=pad==16;if(all)pad=0;
+ if(!ko_bank_active || pad>=ko_bank.kit_n || (!all && ko_bank.zone[pad].n<=2)){ui_message("EMPTY PAD");return 0;}
+ if(transport_busy() || song.rec || voices_busy() || ko_usb.state || ko_upload_total || !flash_ok || ko_reclaim_locked()){
+  ui_message("STOP / KEYS UP");return 0;
+ }
+ if(crop){
+  uint32_t n=cuts[pad].b-cuts[pad].a;
+  if(n<3 || n>=ko_bank.zone[pad].n || cuts[pad].b>ko_bank.zone[pad].n){ui_message("CHECK TRIM");return 0;}
+  ko_keep_ranges[0].out=n;ko_keep_ranges[0].b=cuts[pad].b;
+ }
+ ko_line(130,crop?"CROPPING":"DELETING PAD",T_THEME);lcd_sync();
+ memset(&ko_usb,0,sizeof ko_usb);ko_usb.target=2;ko_usb.pad=pad;
+ if(crop)ko_usb.copies=ko_usb.crop=1;
+ else ko_usb.remove_pad=all?2:1;
+ ko_usb.state=5;ko_usb.start=(ko_bank.used+4095u)&~4095u;
+ ko_usb_save_pad();
+ if(ko_usb.state){ko_usb_discard();ui_message("EDIT FAILED / CHECK SPACE");return 0;}
+ if(!ko_reclaim()){ui_message("SAVED / CHECK RECLAIM");return 1;}
+ ui_message(crop?"PAD CROPPED":all?"KIT CLEARED":"PAD DELETED");return 1;
+}
+#endif
 static void ko_usb_save(void){
  if(ko_usb.state==4){ko_usb.preview=0;ko_usb.state=5;ui.force=1;return;}
  if(ko_usb.state!=5)return;
@@ -261,12 +367,24 @@ static void ko_usb_save(void){
  else {memset(st_buf,255,ST_PAYLOAD_MAX);memset(ko_usb.page,255,256);}
  ko_bank_hdr_t *first=(ko_bank_hdr_t *)st_buf,*record;
  record=first+ko_usb.target;
- memset(record,0,ko_bank_active && !ko_usb.target?__builtin_offsetof(ko_bank_hdr_t,zone):sizeof *record);record->magic=KO_BANK_MAGIC;record->version=2;record->codec=KO_CODEC_IMA;record->rate=22050;
+ memset(record,0,ko_bank_active && !ko_usb.target?__builtin_offsetof(ko_bank_hdr_t,zone):sizeof *record);record->magic=KO_BANK_MAGIC;record->version=2;record->codec=KO_CODEC_IMA;record->rate=CR_HZ;
+#if FELUCCA_KO_MAINT
+ if(ko_keep_pending)record->rate=22050;
+#endif
  record->samples=ko_usb.samples;record->song_off=ko_usb.start;record->song_len=ko_usb.written;
  record->kit_off=KO_BANK_HEAD;record->wave_off=wave;record->wave_bins=bins;record->auto_n=1;memcpy(record->name,"USB TAKE",8);
  if(ko_bank_active && !ko_usb.target){
   memcpy(&record->kit_off,&ko_bank.kit_off,3u*sizeof(uint32_t));
  }
  if(ko_bank_active && (ko_usb.target || ko_bank.version==3)){first->version=3;first->rsv[0]=sizeof *first;}
+#if FELUCCA_KO_MAINT
+ if(ko_usb.single){
+  memset(&ko_keep_table,0,sizeof ko_keep_table);
+  ko_keep_table.n=1;ko_keep_table.chop[0].b=ko_usb.samples;ko_keep_pending=1;
+ }
+#endif
  ko_usb_commit(used);
+#if FELUCCA_KO_MAINT
+ ko_keep_pending=0;
+#endif
 }

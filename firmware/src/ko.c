@@ -46,9 +46,16 @@ static void ko_auto(void)
     ko.selected = ko.bank = 0; ko.cursor = 0; ko.undo_valid = 0; ko_publish(0);
 }
 /* Restore the source bank's original assignments without touching encoded audio. */
+static int cr_overlaps(const ko_table_t *tab,uint32_t lo,uint32_t hi,uint32_t rate){
+ for(uint32_t j=0;j<tab->n;j++){
+  const ko_chop_t *p=tab->chop+j;
+  if(!p->pad && p->rate_id!=rate && p->a<hi && lo<p->b)return 1;
+ }
+ return 0;
+}
 static int ko_reset_chops(void)
 {
-    if(!ko_table()->n)return 0;
+    if(!ko_table()->n || cr_overlaps(ko_table(),0,~0u,0))return 0;
     ko_default_table(ko_edit());
     ko_publish(1);ko.selected=ko.bank=0;ko.cursor=0;return 1;
 }
@@ -59,7 +66,7 @@ static int ko_restore(const ko_table_t *in)
     for (uint32_t j = 0; j < in->n; j++) {
         const ko_chop_t *c = &in->chop[j];
         if (c->a >= c->b || c->b > s->len || c->b - c->a < SLC_MIN || c->pitch < -24 || c->pitch > 24 ||
-            (c->rsv & ~KO_FLAGS_MASK) || c->reverse>1 || c->cents<-100 || c->cents>100 || c->gain>4095 || c->xfade>8) return 0;
+            (c->rsv & ~KO_FLAGS_MASK) || c->reverse>1 || c->cents<-100 || c->cents>100 || c->gain>4095 || c->xfade>8 || c->rate_id>5 || c->bus>CROW_BUSES) return 0;
     }
     ko_table_t *d = ko_edit(); *d = *in;
     for (uint32_t j = 0; j < d->n; j++) d->chop[j].st = slc_state_at(s, d->chop[j].a);
@@ -91,6 +98,7 @@ static void ko_prepare_one(void)
 #endif
     if (ko.loaded && ko.generation == smp_user_gen) return;
     if (!ko.loaded || ko.song_crc != sc || (!usr_nz[ko_id()?2:0] && ko_table()->n)) {
+        crow_widths[ko_id()]=0;ko_piano_low[ko_id()*2]=60;
         ko_scratch_defaults(ko_id());
         memset(&ko_alternate[ko_id()],0,sizeof ko_alternate[0]);ko_layout[ko_id()]=0;ko_sync[ko_id()]=(ko_sync_t){.beats=4};ko_choke[ko_id()]=0;ko_quantize[ko_id()?2:0]=0;ko_auto(); ko.comp[0] = KO_COMP_DEFAULT; ko.dirty = 0;
         memset(&ko_seq[ko_id()?2:0],0,sizeof ko_seq[0]);
@@ -161,10 +169,12 @@ static void ko_chop_turn(uint32_t knob, int32_t clicks)
     } else if (knob == 0) {
         int32_t lo = 0, hi = (int32_t)c->b - SLC_MIN;
         uint32_t next=(uint32_t)clamp((int32_t)c->a + delta * 2, lo, hi);
+        if(cr_overlaps(d,next,c->b,c->rate_id))return;
         if(next!=c->a) {c->a=next; c->st=slc_state_at(s,c->a); }
         ko.cursor=c->a;
     } else if (knob == 1) {
         c->b = (uint32_t)clamp((int32_t)c->b + delta, (int32_t)c->a + SLC_MIN, (int32_t)s->len);
+        if(cr_overlaps(d,c->a,c->b,c->rate_id))return;
         ko.cursor=c->b;
     }
     ko_publish(1);
@@ -203,12 +213,14 @@ static int ko_join(void)
     uint32_t j = ko.selected;
     if (!j || !ko_table()->n) return 0;
     ko_table_t *d = ko_edit();
+    if(d->chop[j].rate_id!=d->chop[j-1].rate_id)return 0;
     /* Join adjacent pad assignments, taking the complete range of both. */
     if (d->chop[j].a < d->chop[j - 1u].a) {
         d->chop[j - 1u].a=d->chop[j].a;
         d->chop[j - 1u].st=slc_state_at(slc_get(ko_src()),d->chop[j - 1u].a);
     }
     if (d->chop[j - 1u].b < d->chop[j].b) d->chop[j - 1u].b = d->chop[j].b;
+    if(cr_overlaps(d,d->chop[j-1].a,d->chop[j-1].b,d->chop[j-1].rate_id))return 0;
     for (uint32_t k = j; k + 1u < d->n; k++) d->chop[k] = d->chop[k + 1u];
     d->n--; ko_publish(1); ko_select(j - 1u); return 1;
 }
@@ -243,7 +255,7 @@ static int ko_copy_settings(uint32_t source)
 {
     if(source>=ko_table()->n || !ko_table()->n)return 0;
     ko_table_t *d=ko_edit();d->chop[ko.selected].pitch=d->chop[source].pitch;
-    d->chop[ko.selected].rsv=d->chop[source].rsv;d->chop[ko.selected].play=d->chop[source].play;d->chop[ko.selected].reverse=d->chop[source].reverse;d->chop[ko.selected].cents=d->chop[source].cents;d->chop[ko.selected].gain=d->chop[source].gain;d->chop[ko.selected].xfade=d->chop[source].xfade;ko_publish(1);return 1;
+    d->chop[ko.selected].rsv=d->chop[source].rsv;d->chop[ko.selected].play=d->chop[source].play;d->chop[ko.selected].reverse=d->chop[source].reverse;d->chop[ko.selected].cents=d->chop[source].cents;d->chop[ko.selected].gain=d->chop[source].gain;d->chop[ko.selected].xfade=d->chop[source].xfade;d->chop[ko.selected].bus=d->chop[source].bus;ko_publish(1);return 1;
 }
 static void ko_envelope_turn(uint32_t knob,int32_t clicks)
 {
@@ -283,47 +295,7 @@ static uint32_t ko_log2(uint32_t x)
     return oct * 256u + log[i] + ((log[i + 1u] - log[i]) * f >> 4);
 }
 /* Linked mid/side peak compression before pan/sends. Smooth gain and exact bypass. */
-static __attribute__((noinline)) void ko_compress(track_t *t, int32_t *b, int32_t *side, uint32_t n)
-{
-    if (!n) return;
-    uint32_t part = (uint32_t)(t-trk);
-    if (!ko_song(t) && !ko_kit(t)) return;
-    ko_comp_t c = ko_track_state(t)->comp[part==1];
-    if (!ko_comp_valid(&c) || (c.ratio == 1 && !c.makeup)) {
-        ko_cr[part].gain = 32768; ko_cr[part].envelope = 0; return;
-    }
-    int32_t peak = 0;
-    for (uint32_t i = 0; i < n; i++) {
-        int32_t x = clamp(b[i], -1048575, 1048575); x = x < 0 ? -x : x;
-        if (x > peak) peak = x;
-        if (side) {
-            x = clamp(side[i], -1048575, 1048575); x = x < 0 ? -x : x;
-            if (x > peak) peak = x;
-        }
-    }
-    int32_t env = ko_cr[part].envelope; uint32_t rel = FS * c.release / 100u;
-    if (peak > env) env = peak;
-    else env -= (env - peak) * (int32_t)n / (int32_t)(rel > n ? rel : n);
-    int32_t threshold = (int32_t)pow2_q16(-(int32_t)c.threshold * 32) >> 1, target = 32768;
-    if (env > threshold) {
-        uint32_t above = ko_log2((uint32_t)env * 256u / (uint32_t)threshold);
-        int32_t attenuation = (int32_t)(above * 192u * (c.ratio - 1u) / (256u * c.ratio));
-        target = (int32_t)(pow2_q16(-attenuation) >> 1); /* conventional ratio in dB */
-    }
-    int32_t gain = ko_cr[part].gain ? ko_cr[part].gain : 32768;
-    uint32_t tau = target < gain ? FS * c.attack / 1000u : rel;
-    int32_t next = gain + (target - gain) * (int32_t)n / (int32_t)(tau > n ? tau : n);
-    int32_t makeup = (int32_t)(pow2_q16(c.makeup * 32) >> 4), gq = gain * 1024;
-    int32_t slope = (next - gain) * 1024 / (int32_t)n; /* one divide per block */
-    for (uint32_t i = 0; i < n; i++) {
-        gq += slope;
-        int32_t q12 = (gq >> 13) * makeup >> 12;
-        b[i] = ((clamp(b[i], -1048575, 1048575) >> 4) * q12) >> 8;
-        if (side) side[i] = ((clamp(side[i], -1048575, 1048575) >> 4) * q12) >> 8;
-    }
-    ko_cr[part].envelope = env; ko_cr[part].gain = next;
-}
-
+static void ko_compress(track_t *t,int32_t *b,int32_t *side,uint32_t n){}
 static int ko_layout_switch(void) {
     if(!ko_table()->n)return 0;
     ko_table_t old=*ko_table();

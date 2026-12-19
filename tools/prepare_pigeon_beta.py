@@ -22,7 +22,7 @@ def sha(path):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     identity = (ROOT / 'firmware/src/project_identity.h').read_text()
-    version = re.search(r'^#define FW_DISPLAY_VERSION "v([^"\n]+)"$', identity, re.MULTILINE)
+    version = re.search(r'^#define CROW_VERSION "([^"\n]+)"$', identity, re.MULTILINE)
     if not version:
         parser.error('PIGEON display version is missing from project_identity.h')
     parser.add_argument('--version', default=version.group(1), help='output label (defaults to the embedded PIGEON version)')

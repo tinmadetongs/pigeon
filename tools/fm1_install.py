@@ -36,7 +36,7 @@ LOADER_MARK = b"FELUCCA-LOADER-1"
 # the unmodified official FM-1 V15 (FM-1.fwsc from M-VAVE): returning to it is allowed without --force,
 # as the web installer's "Return to official V15" (web/fm1pkg.js validateStockPackage)
 STOCK_V15_SHA256 = "db1642b2b6fa5c2cccb11ffd13878068bb28601678d3644049f99dc40e7edb8a"
-PORT_RE = re.compile(r"fm-1|felucca|pigeon|ota|composite|sinco|usb-midi", re.I)   # never probe other gear
+PORT_RE = re.compile(r"fm-1|felucca|pigeon|crow|ota|composite|sinco|usb-midi", re.I)   # never probe other gear
 
 # seconds; the tests shorten them
 DELAY = {"open": 0.3, "start": 2.0, "reply": 0.01, "loader": 3.0, "reboot": 3.0, "retry": 1.0,
@@ -148,7 +148,7 @@ def model_of(text):
 # Compatibility policy adapted from ChoralRoot FM-1 contributors (GPL-3.0-only).
 # https://github.com/Quixotic7/ChoralRootFM1
 RECOVERY_URL = "https://github.com/Quixotic7/MvaveFM1Unbricker"
-REFUSE_REASON = "ChoralRoot reports failed installs over Sloop and old Felucca betas. This firmware is not recognized as a supported PIGEON update source."
+REFUSE_REASON = "ChoralRoot reports failed installs over Sloop and old Felucca betas. This firmware is not recognized as a supported CROW update source."
 
 
 def classify_firmware(identity, info):
@@ -168,6 +168,7 @@ def classify_firmware(identity, info):
         return "refuse", "sloop", "Sloop's rescue mode (FM-1_000)"
     if num < 900:
         return "refuse", "unknown", f"an unknown firmware ({identity})"
+    if re.match(r"crow\b", v, re.I): return "allow", "crow", v
     if re.match(r"pigeon\b", v, re.I):
         return "allow", "pigeon", v
     if re.match(r"choralroot\b", v, re.I):
@@ -189,7 +190,7 @@ def classify_firmware(identity, info):
 
 def refusal_text(name):
     return (f"Installing over {name} is not supported: {REFUSE_REASON} "
-            f"Return to the official V15 firmware with the installer you used for {name} first, then install PIGEON. "
+            f"Return to the official V15 firmware with the installer you used for {name} first, then install CROW. "
             f'If an FM-1 is already dark (black screen, a "WL82 UBOOT1.00" USB disk): {RECOVERY_URL}')
 
 

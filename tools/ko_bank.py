@@ -27,8 +27,8 @@ from pathlib import Path
 import sampleio as sio
 from fm1_sample_upload import Link, pack7
 
-MAGIC, SIZE, HEAD, HEADER = 0x32424F4B, 0x7E000, 4096, 668
-EXTENTS = ((0xA0000,0x13000),(0xB4000,0x28000),(0x78000,0x1A000),(0xEA000,0x12000),(0x60000,0x16000),(0x5F000,0x1000))
+MAGIC, SIZE, HEAD, HEADER = 0x32424F4B, 0x76000, 4096, 668
+EXTENTS = ((0xA0000,0x13000),(0xB4000,0x28000),(0x78000,0x1A000),(0xEA000,0x12000),(0x60000,0xF000))
 
 
 def physical(offset):
@@ -145,7 +145,7 @@ def onsets(samples,rate):
 
 
 def build(song,drums=(),codec="mp3",bitrate=32,rate=11025,name=None,song2=None):
-    if len(drums)>16 or codec not in ("mp3","adpcm") or rate not in (8000,11025,16000,22050):
+    if len(drums)>16 or codec not in ("mp3","adpcm") or rate not in (8000,11025,16000,16537,22050,33075):
         raise ValueError("unsupported bank configuration")
     if bitrate not in (24,32,40,48,56,64):
         raise ValueError("MP3 bitrate must be 24,32,40,48,56 or 64 kbps")
@@ -213,7 +213,7 @@ def validate(image):
         raise ValueError("truncated bank")
     f=struct.unpack_from('<20I',image)
     magic,version,used,crc,codec,rate,samples,so,sl,ko,kl,kn,frames,skip,wo,wb,an,*reserved=f
-    if magic!=MAGIC or version not in (2,3) or not HEAD<=used<=SIZE or len(image) not in (used,used+4096) or \
+    if magic!=MAGIC or version not in (2,3) or not HEAD<=used<=0x7E000 or len(image) not in (used,used+4096) or \
        zlib.crc32(image[:HEADER-4])!=struct.unpack_from('<I',image,HEADER-4)[0] or \
        zlib.crc32(image[HEAD:used])!=crc:
         raise ValueError("invalid bank header, length or CRC")
@@ -261,7 +261,19 @@ def storage_summary(image):
     def song_at(off):
         h=struct.unpack_from('<20I',image,off)
         name=image[off+656:off+664].split(b'\0',1)[0].decode('ascii','replace')
-        return dict(name=name or 'UNTITLED',seconds=round(h[6]/h[5],3),
+        base=16537.5 if h[5]==16537 else h[5]
+        duration=h[6]/base
+        m=f[2]+(1024 if off else 256)
+        if len(image)==f[2]+4096:
+            magic,checksum,_,count=struct.unpack_from('<4I',image,m)
+            if magic==0x324f4b46 and count<=32 and checksum==zlib.crc32(image[h[7]:h[7]+h[8]]) and struct.unpack_from('<I',image,m+540)[0]==zlib.crc32(image[m:m+540]):
+                end=0
+                for a,b,tag in sorted(struct.unpack_from('<3I',image,m+16+16*i) for i in range(count)):
+                    code=tag>>28
+                    if not 1<=code<=5 or tag&(1<<24) or not a<b<=h[6]:continue
+                    duration+=max(0,b-max(a,end))*(1/[base,16537.5,11025,16000,8000,33075][code]-1/base)
+                    end=max(end,b)
+        return dict(name=name or 'UNTITLED',seconds=round(duration,3),
                     codec='mp3' if h[4]==2 else 'adpcm',bytes=h[8]+h[15]*2)
     songs=[song_at(0)]
     if f[1]==3: songs.append(song_at(HEADER))
@@ -283,7 +295,7 @@ def preview(image):
 def negotiate(link):
     r=link.req(90,[])
     expected=[0x4B,2]+u21(SIZE)+u21(HEAD)
-    if len(r)!=10 or r[0]!=expected[0] or r[1] not in (2,3) or (r[2] | r[3]<<7 | r[4]<<14) not in (0x67000,0x7D000,SIZE) or r[5:8]!=expected[5:8] or r[9]!=3:
+    if len(r)!=10 or r[0]!=expected[0] or r[1] not in (2,3) or (r[2] | r[3]<<7 | r[4]<<14) not in (0x67000,0x7D000,0x7E000,SIZE) or r[5:8]!=expected[5:8] or r[9]!=3:
         raise ValueError("device does not support this exact KO storage layout; nothing written")
     return r
 
@@ -300,6 +312,11 @@ def upload(link,image):
     if fields[1]==3 and capability[1]!=3: raise ValueError("device lacks two-song support; nothing written")
     capacity=capability[2] | capability[3]<<7 | capability[4]<<14
     if used>capacity: raise ValueError("bank exceeds connected firmware capacity; nothing written")
+    if len(image)==used+4096:
+        word=lambda pos:struct.unpack_from('<I',image,used+pos)[0]
+        if any(word(o)==0x324f4b46 and any(word(o+24+j*16)>>28 for j in range(min(32,word(o+12)))) for o in (256,1024)):
+            rev=7 if any(word(o)==0x324f4b46 and any(word(o+24+j*16)>>28==5 for j in range(min(32,word(o+12)))) for o in (256,1024)) else 6
+            if link.req(98,[rev])!=[75,rev,63]:raise ValueError(f"Mixed-rate chops require CROW 0.{rev}.0 or newer")
     request_ok(link,91,u21(used))
     for off in range(HEAD,used,256):
         request_ok(link,92,u21(off)+pack7(image[off:min(off+256,used)]))
@@ -327,7 +344,7 @@ def export(link):
     capacity=capability[2] | capability[3]<<7 | capability[4]<<14
     header=b''.join(read(link,off,min(256,HEADER-off)) for off in range(0,HEADER,256))
     used=struct.unpack_from('<I',header,8)[0]
-    if struct.unpack_from('<I',header)[0]!=MAGIC or not HEAD<=used<=SIZE:
+    if struct.unpack_from('<I',header)[0]!=MAGIC or not HEAD<=used<=0x7E000:
         raise ValueError("no KO bank to export; use the legacy sample backup for FSMP slots")
     image=b''.join(read(link,off,min(256,used-off)) for off in range(0,used,256))
     image+=b''.join(read(link,capacity+off,256) for off in range(0,4096,256))
@@ -340,10 +357,10 @@ def main():
     sub=parser.add_subparsers(dest='command',required=True)
     b=sub.add_parser('build'); b.add_argument('out'); b.add_argument('song'); b.add_argument('drums',nargs='*')
     b.add_argument('--codec',choices=('mp3','adpcm'),default='mp3'); b.add_argument('--bitrate',type=int,default=32)
-    b.add_argument('--rate',type=int,choices=(8000,11025,16000,22050),default=11025); b.add_argument('--name'); b.add_argument('--song2',help='second independent song WAV')
+    b.add_argument('--rate',type=int,choices=(8000,11025,16000,16537,22050,33075),default=11025); b.add_argument('--name'); b.add_argument('--song2',help='second independent song WAV')
     add=sub.add_parser('add-song');add.add_argument('out');add.add_argument('bank');add.add_argument('song')
     add.add_argument('--codec',choices=('mp3','adpcm'),default='mp3');add.add_argument('--bitrate',type=int,default=32)
-    add.add_argument('--rate',type=int,choices=(8000,11025,16000,22050),default=11025)
+    add.add_argument('--rate',type=int,choices=(8000,11025,16000,16537,22050,33075),default=11025)
     sub.add_parser('preview').add_argument('file'); sub.add_parser('upload').add_argument('file'); sub.add_parser('export').add_argument('file')
     sub.add_parser('info'); sub.add_parser('erase')
     d=sub.add_parser('diagnostics'); d.add_argument('--reset',action='store_true')

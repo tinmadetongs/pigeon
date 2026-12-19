@@ -49,6 +49,9 @@ export function songChops(image, slot) {
           throw Error("Invalid stored chop");
         const packed=v.getUint32(p+8,true),modern=v.getUint32(off,true)===0x324f4b46;
         Object.assign(c,{cents:modern?(packed<<24)>>24:0,gain:modern?(packed>>>8)&4095:0,xfade:modern?(packed>>>20)&15:0,empty:modern?(packed>>>24)&1:0,play:0,reverse:0});
+        if(modern && (packed>>>28))c.rateId=packed>>>28;
+        if(modern && ((packed>>>25)&7))c.bus=(packed>>>25)&7;
+        if(c.rateId>5 || c.bus>6)throw Error("Invalid rate or bus");
         if(playValid(meta,v) && v.getUint32(PLAY_OFF+4+(slot-1)*4,true)===crc(s.song)){
           c.play=v.getUint16(PLAY_OFF+12+(slot-1)*128+i*2,true);
           c.reverse=(v.getUint32(PLAY_OFF+268+(slot-1)*8,true)>>>i)&1;
@@ -117,7 +120,9 @@ export function saveChops(image, slot, chops) {
     v.setUint32(p + 4, c.b, true);
     const cents=c.cents??0,gain=c.gain??0,xfade=c.xfade??0,play=c.play??0,reverse=c.reverse??0;
     for(const [x,lo,hi] of [[cents,-100,100],[gain,0,4095],[xfade,0,8],[play,0,65535],[reverse,0,1]])if(!Number.isInteger(x)||x<lo||x>hi)throw Error("Invalid v0.5 chop settings");
-    v.setUint32(p+8,((cents&255)|(gain<<8)|(xfade<<20)|((c.empty?1:0)<<24))>>>0,true);
+    if(!Number.isInteger(c.rateId??0)||(c.rateId??0)<0||c.rateId>5)throw Error("Invalid sample rate");
+    if(!c.empty && chops.some(x=>!x.empty && (x.rateId||0)!==(c.rateId||0) && x.b>c.a && x.a<c.b))throw Error("Chop crosses a sample-rate boundary");
+    v.setUint32(p+8,((cents&255)|(gain<<8)|(xfade<<20)|((c.empty?1:0)<<24)|((c.bus||0)<<25)|((c.rateId||0)<<28))>>>0,true);
     v.setInt16(p + 12, c.pitch, true);
     v.setUint16(p + 14, c.flags, true);
   });

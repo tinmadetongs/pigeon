@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* KO metadata belongs to its sample slots, not to projects. No engine/parameter IDs added.
  * Main-loop edits publish an entire table with one byte; audio never reads a partial edit. */
-#define KO_VIEW_COUNT (33u+FELUCCA_USB_SAMPLE+FELUCCA_KO_MAINT)
+#define KO_VIEW_COUNT (33u+FELUCCA_USB_SAMPLE+4u*FELUCCA_KO_MAINT)
 #define KO_PADS 27u
 #define KO_CHOPS 32u
 /* Reserved metadata bits: zero means LOOP on / LATCH off, including old FKO1 records. */
@@ -18,7 +18,30 @@
 #define KO_VOICE (1u << 23)
 #define KO_V_NO_LOOP (1u << 22)
 #define KO_V_LATCH (1u << 21)
-typedef struct { uint32_t a, b, st; int16_t pitch; uint16_t rsv; uint32_t play_st; uint16_t play, reverse; int16_t cents; uint16_t gain, xfade, pad; } ko_chop_t;
+typedef struct { uint32_t a, b, st; int16_t pitch; uint16_t rsv; uint32_t play_st; uint16_t play; uint8_t reverse,rate_id; int16_t cents; uint16_t gain, xfade; uint8_t pad,bus; } ko_chop_t;
+/* Zero inherits the bank. Collected banks use a 22.05 kHz base with
+ * overrides in bits 28..30 of the stored chop. Old records have zero. */
+static const uint16_t crow_hz[]={22050,16537,11025,16000,8000,33075};
+static const uint16_t crow_q16[]={32768,24576,16384,23777,11889,49152};
+static uint32_t crow_rate_id(uint32_t rate){
+ for(uint32_t i=1;i<6;i++)if(crow_hz[i]==rate)return i;
+ return 0;
+}
+static uint32_t ko_keep_time(uint32_t n,uint32_t id){
+ uint32_t rate=crow_q16[id];return (n/rate)*32768u+((n%rate)*32768u+rate/2u)/rate;
+}
+static uint16_t crow_voice_rate[2][NVOICE] __attribute__((section(".pool")));
+_Static_assert(sizeof(ko_chop_t)==32,"Keep existing chop layout");
+/* Zero is the original song channel. The six buses are shared by both songs. */
+#define CROW_BUSES 6u
+typedef struct {uint8_t level; int8_t pan; uint8_t delay,chorus,reverb;} crow_strip_t;
+#define CROW_UNITY {112,0,0,0,0}
+static crow_strip_t crow_strip[CROW_BUSES]={CROW_UNITY,CROW_UNITY,CROW_UNITY,CROW_UNITY,CROW_UNITY,CROW_UNITY};
+static volatile uint8_t crow_mutes;
+static uint8_t crow_focus;
+static int32_t crow_audio[CROW_BUSES][CTL] __attribute__((section(".pool")));
+static uint32_t crow_active;
+static uint8_t crow_voice_bus[2][NVOICE];
 /* Fraction of the loop span: zero retains the original trigger position. */
 static __attribute__((noinline)) uint32_t ko_play_pos(const ko_chop_t *c) { uint32_t span=c->b-c->a;return c->a+(span>>16)*c->play+(((span&65535u)*c->play)>>16); }
 static uint8_t ko_play_edit;
@@ -32,7 +55,7 @@ typedef struct {
     uint32_t generation, cursor, revision, song_crc, kit_crc;
     ko_comp_t comp[2];
 } ko_state_t;
-static ko_state_t ko_states[1+FELUCCA_KO_DUAL];
+static ko_state_t ko_states[1+FELUCCA_KO_DUAL] __attribute__((section(".pool")));
 static uint32_t ko_context=~0u;
 static uint32_t ko_id(void) { return FELUCCA_KO_DUAL && (ko_context<2 ? ko_context : song.sel==2); }
 #define ko (ko_states[ko_id()])
@@ -99,7 +122,7 @@ static struct {
 /* PIGEON always uses sampler sequencing. The optional upstream mode still
  * requires SEQ to opt in; that transient UI flag is cleared on project restore. */
 static int ko_seq_on(const track_t *t) { return ko_states[0].on && t>=trk && t<trk+SAMPLER_PARTS && (FELUCCA_SAMPLER_ONLY || ko_seq[t-trk].enabled) && (ko_song(t)||ko_kit(t)); }
-static int ko_seq_end(const track_t *t) { return ko_seq_on(t) && ko_seq[t-trk].end_mode; }
+static int ko_seq_end(const track_t *t) { return !CROW_EXTERNAL && ko_seq_on(t) && ko_seq[t-trk].end_mode; }
 static volatile uint8_t ko_seq_firing;
 #define KO_QUEUE_CAP 64u
 /* Performance queues are transient: one FIFO per song, never serialized. */
@@ -140,9 +163,12 @@ static volatile uint8_t ko_queue_full;
 /* Pad settings are bound to the kit CRC in a separate optional metadata record. */
 typedef struct { int8_t pitch;uint8_t level,decay,choke; } ko_pad_params_t;
 static ko_pad_params_t ko_kit_params[16];
+typedef struct {uint32_t a,b;} cr_cut_t;
+static cr_cut_t cuts[16];
+static int16_t cr_pred[16],cr_idx[16];
 static uint8_t ko_kit_pad;
 static uint32_t ko_kit_drop[NVOICE];
-static void ko_kit_defaults(void) {memset(ko_kit_params,0,sizeof ko_kit_params);for(uint32_t i=0;i<16;i++)ko_kit_params[i].level=127;}
+static void ko_kit_defaults(void) {memset(cuts,0,sizeof cuts);memset(ko_kit_params,0,sizeof ko_kit_params);for(uint32_t i=0;i<16;i++)ko_kit_params[i].level=127;}
 
 /* Small optional performance preferences, bound to the corresponding audio CRC. */
 static uint8_t ko_quantize[SAMPLER_PARTS],ko_choke[1+FELUCCA_KO_DUAL];
@@ -155,6 +181,18 @@ static uint8_t ko_layout[1+FELUCCA_KO_DUAL],ko_roll_enabled,ko_roll_div=2;
 static int8_t ko_kit_transpose[NVOICE];
 static uint16_t ko_voice_fine[1+FELUCCA_KO_DUAL][NVOICE] __attribute__((section(".pool")));
 static uint16_t ko_voice_gain[1+FELUCCA_KO_DUAL][NVOICE] __attribute__((section(".pool")));
+/* Independent widths, saved with each song's performance settings. */
+static volatile uint8_t crow_widths[2];
+static uint8_t crow_keys(void){return song.sel==1?0:crow_widths[song.sel==2];}
+static uint8_t crow_track_width(const track_t *t){
+ return ko_song(t)?crow_widths[t==trk+2]:0;
+}
+static void crow_cycle(void){
+ uint32_t k=crow_keys();
+ crow_widths[song.sel==2]=k==12?0:k==6?8:k==8?12:6;
+ ko_piano_low[song.sel]=crow_keys()?0:60;
+ ko.dirty=1;ko.revision++;
+}
 static int8_t ko_voice_transpose[1+FELUCCA_KO_DUAL][NVOICE];
 
 /* Tempo sync uses a captured loop length; chopping never changes the reference. */
@@ -176,9 +214,13 @@ static struct {
  int32_t predictor,index;
  volatile uint32_t preview;int32_t preview_pred,preview_index;
  uint16_t level;uint8_t clipped;
- uint8_t half,target,triggered,pad,page[256];int8_t wave[1024];
+ uint8_t ask,single,half,target,triggered,pad,copies,remove_pad,crop,page[256];int8_t wave[1024];
 } ko_usb __attribute__((section(".pool")));
-static struct {uint8_t threshold,seconds,bars,reclaim;} ko_rec_options __attribute__((section(".pool")));
+static struct {uint8_t threshold,seconds,bars,reclaim,rate;} ko_rec_options __attribute__((section(".pool")));
+static const uint8_t cr_factors[]={4,3,2,4,4,6};
+#define CR_FACTOR cr_factors[ko_rec_options.rate]
+#define CR_HZ (crow_hz[ko_rec_options.rate])
+static uint32_t cr_ms(uint32_t n){return n*80u/(441u*CR_FACTOR);}
 static void ko_usb_option(uint32_t k,int32_t delta);
 static uint32_t ko_usb_remaining(void);
 static void ko_usb_audio(uint32_t n);
@@ -196,10 +238,22 @@ _Static_assert(KO_KEEP_OFFSET+sizeof(ko_keep_record_t)<=3840,"collection fallbac
 static ko_table_t ko_keep_table __attribute__((section(".pool")));
 static uint32_t ko_keep_crc[2] __attribute__((section(".pool")));
 static uint32_t ko_keep_mask[2] __attribute__((section(".pool")));
+static struct {uint32_t source,a,b,out,rate_id;} ko_keep_ranges[32] __attribute__((section(".pool")));
+static int crow_encode_range(uint32_t i);
+static uint8_t crow_first_pad;
 static uint8_t ko_keep_target __attribute__((section(".pool")));
 static uint8_t ko_keep_pending __attribute__((section(".pool")));
 static uint8_t ko_keep_confirm __attribute__((section(".pool")));
 static int ko_keep_apply(void);
+enum { CROW_PICK=7, CROW_OVERWRITE };
+static uint8_t crow_slot,crow_delete;
+static int crow_edit(int insert,uint32_t slot);
+static int crow_remove_pad(uint32_t pad);
+static int crow_pad_edit(uint32_t pad,int crop);
+static int crow_occupied(uint32_t slot){
+ const ko_table_t *tab=&ko.table[ko.current];
+ return slot<tab->n && !tab->chop[slot].pad;
+}
 static int ko_reclaim_commit(const uint8_t *header,uint32_t used);
 static int ko_reclaim_boot(void),ko_reclaim_locked(void),ko_reclaim(void);
 static uint8_t ko_reclaim_byte(uint32_t off);

@@ -1,3 +1,4 @@
+import {rateOf} from './rates.js';
 // SPDX-License-Identifier: GPL-3.0-only
 import {
   inspect,
@@ -38,7 +39,7 @@ export function editors(api) {
     step = 0;
   const block = document.createElement("section");
   block.className = "kit";
-  block.innerHTML = `<div class="section-heading"><h2>Chop editor</h2><label>Song<select id="chop-song"><option value="1">Song 1</option><option value="2">Song 2</option></select></label><button id="load-chops" data-bank>Load waveform</button></div><p>Drag the S/E flags to trim, or drag the selected region to move it. Click to place the cursor. Shift-drag makes a new selection. Scroll to zoom; drag the overview to pan. Double-click resets the view. Edits remain local until you send the bank. To overwrite a key, select its destination chop, choose Copy from, then Copy whole chop here. Swap exchanges both keys. Move shifts the intervening keys without discarding chops. Copy replaces its boundaries and playback settings without shifting other keys.</p><canvas class="wave" id="chop-wave"></canvas><div class="edit-fields"><label>Chop<select id="chop-index"></select></label><label>Start (s)<input id="chop-start" type="number" min="0" step="0.001"></label><label>End (s)<input id="chop-end" type="number" min="0" step="0.001"></label><label>Choke group<input id="chop-choke" type="number" min="0" max="3" value="0"></label><label>Playback point (s)<input id="chop-playpoint" type="number" min="0" step="0.001"></label><label>Direction<select id="chop-reverse"><option value="0">Forward</option><option value="1">Reverse</option></select></label><label>Cents<input id="chop-cents" type="number" min="-100" max="100" value="0"></label><label>Gain (%)<input id="chop-gain" type="number" min="1" max="1600" value="100" step="1"></label><label>Loop crossfade (ms)<input id="chop-xfade" type="number" min="0" max="8" value="0"></label><label>Pitch<input id="chop-pitch" type="number" min="-24" max="24" value="0"></label><label>Attack (ms)<input id="chop-attack" type="number" min="0" max="155" step="5" value="0"></label><label>Release (ms)<input id="chop-release" type="number" min="0" max="310" step="10" value="0"></label><label>Trigger<select id="chop-mode"><option value="0">Hold</option><option value="1">One-shot</option><option value="2">Latch</option></select></label><label>Loop<select id="chop-loop"><option value="1">On</option><option value="0">Off</option></select></label><label>Zoom<input id="chop-zoom" type="range" min="0" max="8" step="0.01" value="0"></label><output id="chop-cursor">Cursor 0.000 s</output><label>Transient sensitivity<input id="chop-sensitivity" type="number" min="0" max="100" value="50"></label><label>Copy from<select id="chop-copy"></select></label></div><div class="song-actions"><button id="chop-undo">Undo chop edit</button><button id="chop-redo">Redo chop edit</button><button id="chop-reset" data-bank>Reset all chops</button><label><input id="chop-audition" type="checkbox">Audition edits</label><button id="chop-apply" data-bank>Apply chop</button><button id="chop-play" data-bank>Preview chop</button><button id="chop-stop">Stop preview</button><button id="chop-point-cursor" data-bank>Start playback at cursor</button><button id="chop-point-reset" data-bank>Reset playback point</button><button id="chop-normalize" data-bank>Normalize chop</button><button id="chop-auto" data-bank>Detect transients</button><button id="chop-duplicate" data-bank>Duplicate</button><button id="chop-split" data-bank>Split</button><button id="chop-merge" data-bank>Merge previous</button><button id="chop-paste" data-bank>Copy settings</button><button id="chop-full" data-bank>Copy whole chop here</button><button id="chop-swap" data-bank>Swap selected with Copy from</button><button id="chop-move" data-bank>Move selected to Copy from key</button></div><p>Playback points, direction, cents, gain and crossfade require v0.5. Normalization changes gain without altering the audio. Crossfades overlap up to 8 ms and shorten each loop by that overlap. Release 0 uses the track default.</p><div class="edit-fields"><label>Song name (device: 8 characters)<input id="rename-song" maxlength="8"></label><button id="rename-apply" data-bank>Rename song</button></div>`;
+  block.innerHTML = `<div class="section-heading"><h2>Chop editor <small id="chop-rate"></small></h2><label>Song<select id="chop-song"><option value="1">Song 1</option><option value="2">Song 2</option></select></label><button id="load-chops" data-bank>Load waveform</button></div><p>Drag the S/E flags to trim, or drag the selected region to move it. Click to place the cursor. Shift-drag makes a new selection. Scroll to zoom; drag the overview to pan. Double-click resets the view. Edits remain local until you send the bank. To overwrite a key, select its destination chop, choose Copy from, then Copy whole chop here. Swap exchanges both keys. Move shifts the intervening keys without discarding chops. Copy replaces its boundaries and playback settings without shifting other keys.</p><canvas class="wave" id="chop-wave"></canvas><div class="edit-fields"><label>Chop<select id="chop-index"></select></label><label>Start (s)<input id="chop-start" type="number" min="0" step="0.001"></label><label>End (s)<input id="chop-end" type="number" min="0" step="0.001"></label><label>Choke group<input id="chop-choke" type="number" min="0" max="3" value="0"></label><label>Playback point (s)<input id="chop-playpoint" type="number" min="0" step="0.001"></label><label>Direction<select id="chop-reverse"><option value="0">Forward</option><option value="1">Reverse</option></select></label><label>Cents<input id="chop-cents" type="number" min="-100" max="100" value="0"></label><label>Gain (%)<input id="chop-gain" type="number" min="1" max="1600" value="100" step="1"></label><label>Loop crossfade (ms)<input id="chop-xfade" type="number" min="0" max="8" value="0"></label><label>Pitch<input id="chop-pitch" type="number" min="-24" max="24" value="0"></label><label>Attack (ms)<input id="chop-attack" type="number" min="0" max="155" step="5" value="0"></label><label>Release (ms)<input id="chop-release" type="number" min="0" max="310" step="10" value="0"></label><label>Trigger<select id="chop-mode"><option value="0">Hold</option><option value="1">One-shot</option><option value="2">Latch</option></select></label><label>Loop<select id="chop-loop"><option value="1">On</option><option value="0">Off</option></select></label><label>Zoom<input id="chop-zoom" type="range" min="0" max="8" step="0.01" value="0"></label><output id="chop-cursor">Cursor 0.000 s</output><label>Transient sensitivity<input id="chop-sensitivity" type="number" min="0" max="100" value="50"></label><label>Copy from<select id="chop-copy"></select></label></div><div class="song-actions"><button id="chop-undo">Undo chop edit</button><button id="chop-redo">Redo chop edit</button><button id="chop-reset" data-bank>Reset all chops</button><label><input id="chop-audition" type="checkbox">Audition edits</label><button id="chop-apply" data-bank>Apply chop</button><button id="chop-play" data-bank>Preview chop</button><button id="chop-stop">Stop preview</button><button id="chop-point-cursor" data-bank>Start playback at cursor</button><button id="chop-point-reset" data-bank>Reset playback point</button><button id="chop-normalize" data-bank>Normalize chop</button><button id="chop-auto" data-bank>Detect transients</button><button id="chop-duplicate" data-bank>Duplicate</button><button id="chop-split" data-bank>Split</button><button id="chop-merge" data-bank>Merge previous</button><button id="chop-paste" data-bank>Copy settings</button><button id="chop-full" data-bank>Copy whole chop here</button><button id="chop-swap" data-bank>Swap selected with Copy from</button><button id="chop-move" data-bank>Move selected to Copy from key</button></div><p>Playback points, direction, cents, gain and crossfade require v0.5. Normalization changes gain without altering the audio. Crossfades overlap up to 8 ms and shorten each loop by that overlap. Release 0 uses the track default.</p><div class="edit-fields"><label>Song name (device: 8 characters)<input id="rename-song" maxlength="8"></label><button id="rename-apply" data-bank>Rename song</button></div>`;
   $("songs").after(block);
   const wave = new WaveEditor($("chop-wave"), (a, b) => {
     if(typeof wave.playPoint==='number'){wave.playPoint=Math.max(a,Math.min(b-1,wave.playPoint));$("chop-playpoint").value=(wave.playPoint/component(api.bank(),slot).h[5]).toFixed(5);}
@@ -50,7 +51,8 @@ export function editors(api) {
     clearTimeout(auditionTimer);api.stop();
     const c = chops[chop];
     if (!c) return;
-    const rate = component(api.bank(), slot).h[5];
+    const rate = rateOf(c,component(api.bank(), slot).h[5]);
+    $("chop-rate").textContent=Math.floor(rate)+" Hz";
     $("chop-start").value = (c.a / rate).toFixed(5);
     $("chop-end").value = (c.b / rate).toFixed(5);
     $("chop-pitch").value = c.pitch;
@@ -126,13 +128,13 @@ export function editors(api) {
       select();
       api.status(`Loaded Song ${slot} waveform`);
     });
-  wave.onCursorChange=p=>$("chop-cursor").textContent=`Cursor ${(p/(component(api.bank(),slot)?.h[5]||22050)).toFixed(3)} s`;
+  wave.onCursorChange=p=>$("chop-cursor").textContent=`Cursor ${(p/rateOf(chops[chop],component(api.bank(),slot)?.h[5]||22050)).toFixed(3)} s`;
   wave.onViewChange=zoom=>$("chop-zoom").value=zoom;
   $("chop-zoom").oninput=()=>wave.setZoom(Number($("chop-zoom").value));
   function draftChop() {
       if (!chops[chop]) throw Error("Song is empty");
       const c = { ...chops[chop] },
-        rate = component(api.bank(), slot).h[5],
+        rate = rateOf(c,component(api.bank(), slot).h[5]),
         mode = Number($("chop-mode").value);
       c.a = Math.round(Number($("chop-start").value) * rate);
       c.b = Math.round(Number($("chop-end").value) * rate);
@@ -169,7 +171,7 @@ export function editors(api) {
     api.run(async () => {
       if (!pcm) pcm = (await api.songAudio(slot)).pcm;
       const c = draftChop();
-      const rate=component(api.bank(),slot).h[5],loop=!(c.flags&1) && !(c.flags&8192),preview=chopPreview(pcm,c,rate,loop);
+      const rate=rateOf(c,component(api.bank(),slot).h[5]),loop=!(c.flags&1) && !(c.flags&8192),preview=chopPreview(pcm,c,rate,loop);
       await api.play(preview.pcm,rate,loop,wave,c.a,preview);
       api.status(`Playing chop ${chop + 1}`);
     });
@@ -179,14 +181,15 @@ export function editors(api) {
   $("chop-stop").onclick=()=>{clearTimeout(auditionTimer);api.stop();};
   $("chop-undo").onclick=()=>api.history(false);
   $("chop-redo").onclick=()=>api.history(true);
-  $("chop-reset").onclick=()=>api.run(async()=>{chop=0;await save(originalSongChops(api.bank(),slot),"Original chops restored; undo is available");});
-  wave.onPlaybackChange=p=>{$("chop-playpoint").value=(p/(component(api.bank(),slot)?.h[5]||22050)).toFixed(5);audition();};
+  $("chop-reset").onclick=()=>api.run(async()=>{if(chops.some(c=>c.rateId))throw Error("Reset would discard native rates. Use Undo instead.");chop=0;await save(originalSongChops(api.bank(),slot),"Original chops restored; undo is available");});
+  wave.onPlaybackChange=p=>{$("chop-playpoint").value=(p/rateOf(chops[chop],component(api.bank(),slot)?.h[5]||22050)).toFixed(5);audition();};
   $("chop-point-cursor").onclick=()=>{const c=chops[chop];if(!c)return;wave.playPoint=Math.max(c.a,Math.min(c.b-1,wave.cursor));wave.onPlaybackChange(wave.playPoint);wave.draw();};
   $("chop-point-reset").onclick=()=>api.run(async()=>{const next=structuredClone(chops);if(!next[chop])throw Error("Choose a chop");next[chop].play=0;await save(next,"Playback point reset");});
   $("chop-normalize").onclick=()=>api.run(async()=>{if(!pcm)pcm=(await api.songAudio(slot)).pcm;const next=structuredClone(chops),c=next[chop];if(!c)throw Error("Choose a chop");c.gain=normalizedGain(pcm,c.a,c.b);await save(next,"Chop normalized locally; source audio unchanged");});
   $("chop-auto").onclick = () =>
     api.run(async () => {
       if (!pcm) pcm = (await api.songAudio(slot)).pcm;
+      if(chops.some(c=>c.rateId))throw Error("Use Split to preserve mixed rates.");
       if (
         !confirm(
           "Replace this song’s chop assignments with detected transients?",
@@ -217,6 +220,7 @@ export function editors(api) {
           chop++;
         } else if (op === "merge") {
           if (!chop) throw Error("Select a chop after the first");
+          if((c.rateId||0)!==(next[chop-1].rateId||0))throw Error("Cannot merge different rates");
           next[chop - 1].a = Math.min(next[chop - 1].a, c.a);
           next[chop - 1].b = Math.max(next[chop - 1].b, c.b);
           next.splice(chop, 1);
@@ -289,11 +293,12 @@ export function editors(api) {
       });
   const patterns = document.createElement("section");
   patterns.className = "kit";
-  patterns.innerHTML = `<h2>Pattern editor</h2><p>Open a full .pigeon session or back up the connected FM1. Edits are included when saving or restoring the session. Polyphonic steps retain their other notes when editing the first chop.</p><div class="edit-fields"><label>Pattern<select id="pattern-object"><option value="0">Current project</option>${["A", "B", "C", "D"].map((n, i) => `<option value="${i + 2}">Pattern ${n}</option>`).join("")}</select></label><label>Track<select id="pattern-track"><option value="0">Song 1</option><option value="1">Drums</option><option value="2">Song 2</option></select></label><label>Length<input id="pattern-length" type="number" min="1" max="64" value="16"></label><button id="pattern-length-apply">Apply length</button></div><div class="pattern-grid" id="pattern-grid"></div><div class="edit-fields"><label>Step<input id="pattern-step" type="number" min="1" max="64" value="1"></label><label>First chop / pad (0 = rest)<input id="pattern-chop" type="number" min="0" max="32"></label><label>Velocity<input id="pattern-velocity" type="number" min="1" max="127" value="100"></label><label>Probability (%)<input id="pattern-probability" type="number" min="0" max="100" value="100"></label><label>Step pitch<input id="pattern-pitch" type="number" min="-24" max="24" value="0"></label><label>Nudge (step /16)<input id="pattern-nudge" type="number" min="-8" max="7" value="0"></label><label>Condition<select id="pattern-condition"><option value="0">Always / probability</option><option value="1">Every second pass</option><option value="2">Every fourth pass</option><option value="3">First pass</option><option value="4">After first pass</option><option value="5">1:2</option><option value="6">2:2</option><option value="7">1:3</option><option value="8">2:3</option><option value="9">3:3</option><option value="10">1:4</option><option value="11">2:4</option><option value="12">3:4</option><option value="13">4:4</option><option value="14">Fill</option><option value="15">Not fill</option></select></label><label>Repeats<input id="pattern-repeats" type="number" min="1" max="4" value="1"></label></div><div class="song-actions"><button id="pattern-apply">Apply step</button><button id="pattern-clone">Copy current project to selected slot</button><button id="session-save">Save full session</button></div>`;
+  patterns.innerHTML = `<h2>Pattern editor</h2><p>Open a full .pigeon session or back up the connected FM1. Edits are included when saving or restoring the session. Polyphonic steps retain their other notes when editing the first chop.</p><div class="edit-fields"><label>Pattern<select id="pattern-object"><option value="0">Current project</option>${[2,3,4,5,10,11,12,13].map((id, i) => `<option value="${id}">Pattern ${i+1}</option>`).join("")}</select></label><label>Track<select id="pattern-track"><option value="0">Song 1</option><option value="1">Drums</option><option value="2">Song 2</option></select></label><label>Length<input id="pattern-length" type="number" min="1" max="64" value="16"></label><button id="pattern-length-apply">Apply length</button></div><div class="pattern-grid" id="pattern-grid"></div><div class="edit-fields"><label>Step<input id="pattern-step" type="number" min="1" max="64" value="1"></label><label>First chop / pad (0 = rest)<input id="pattern-chop" type="number" min="0" max="32"></label><label>Velocity<input id="pattern-velocity" type="number" min="1" max="127" value="100"></label><label>Probability (%)<input id="pattern-probability" type="number" min="0" max="100" value="100"></label><label>Step pitch<input id="pattern-pitch" type="number" min="-24" max="24" value="0"></label><label>Nudge (step /16)<input id="pattern-nudge" type="number" min="-8" max="7" value="0"></label><label>Condition<select id="pattern-condition"><option value="0">Always / probability</option><option value="1">Every second pass</option><option value="2">Every fourth pass</option><option value="3">First pass</option><option value="4">After first pass</option><option value="5">1:2</option><option value="6">2:2</option><option value="7">1:3</option><option value="8">2:3</option><option value="9">3:3</option><option value="10">1:4</option><option value="11">2:4</option><option value="12">3:4</option><option value="13">4:4</option><option value="14">Fill</option><option value="15">Not fill</option></select></label><label>Repeats<input id="pattern-repeats" type="number" min="1" max="4" value="1"></label></div><div class="song-actions"><button id="pattern-apply">Apply step</button><button id="pattern-clone">Copy current project to selected slot</button><button id="session-save">Save full session</button></div>`;
   block.after(patterns);
   function bytes() {
     const a = api.archive();
     if (!a) throw Error("Open or back up a full session first");
+    if(!a.objects[object]) throw Error("Back up a CROW 0.5.0 session for patterns 5–8");
     const b = unb64(a.objects[object].data);
     if (!b.length)
       throw Error(
@@ -380,7 +385,8 @@ export function editors(api) {
     });
   $("pattern-clone").onclick = () =>
     api.run(async () => {
-      if (!object) throw Error("Choose destination A–D");
+      if (!object) throw Error("Choose destination 1–8");
+      if(!api.archive()?.objects[object])throw Error("Select a slot available in this session");
       const a = api.archive();
       if (!a) throw Error("Open a session first");
       if (

@@ -21,7 +21,7 @@ static void usb_text_check(const char *text,uint32_t flags){
 #include "../firmware/src/ko_usb_sample.c"
 static void feed(uint32_t packets){
  uint8_t data[46];for(uint32_t i=0;i<23;i++){int16_t n=(int16_t)((i%8)*3000-10000);data[i*2]=(uint8_t)n;data[i*2+1]=(uint8_t)(n>>8);}
- while(packets-- && ko_usb.state==1){usb_sample_take(data,sizeof data);ko_usb_poll();}
+ while(packets-- && ko_usb.state==1){usb_sample_take(data,sizeof data);usb_sample_take(data,sizeof data);ko_usb_poll();}
 }
 static void keep_take(void){ko_usb_save();ko_usb_save();}
 #ifndef KO_USB_TEST_MAIN
@@ -41,7 +41,7 @@ int KO_USB_TEST_MAIN(void){
  bad+=check("USB capture drains and prepares a bounded ADPCM take",ko_usb.state==4 && ko_usb.samples==23000 && ko_usb.written==11500);
  uint32_t ready_erases=erases;ko_usb_start();
  bad+=check("record cannot overwrite an unsaved take",ko_usb.state==4 && ko_usb.samples==23000 && ko_usb.written==11500 && erases==ready_erases);
- ko.view=33;page_tap(B_ENV);bad+=check("retry asks before discarding take",ko_usb.state==6 && ko_usb.samples==23000 && erases==ready_erases);
+ ko.view=33;if(ko_usb.ask)page_tap(B_OCTUP);page_tap(B_ENV);bad+=check("retry asks before discarding take",ko_usb.state==6 && ko_usb.samples==23000 && erases==ready_erases);
  page_tap(B_LFO);bad+=check("cancel retry retains ready take",ko_usb.state==4 && ko_usb.samples==23000);
  int16_t heard[256];ko_usb_audition();
  for(uint32_t frame=0;frame<512;frame+=CTL){memset(mix_l,0,sizeof mix_l);memset(mix_r,0,sizeof mix_r);ko_usb_audio(CTL);for(uint32_t i=0;i<CTL;i+=2)heard[(frame+i)/2]=(int16_t)mix_l[i];}
@@ -74,13 +74,13 @@ int KO_USB_TEST_MAIN(void){
  FILE *saved=fopen("build/v05-checks/usb-selected-bank.bin","wb");if(saved){for(uint32_t i=0;i<ko_bank.used;i++)fputc(ko_bank_byte(i),saved);fclose(saved);}
  songcrc=ko_bank_song_crc;
  song.sel=1;usb_sample_reset(1);ko_usb_start();bad+=check("drum track records into the selected pad",ko_usb.state==1 && ko_usb.target==2 && ko_usb.pad==ko_kit_pad);ko_usb_discard();song.sel=0;
- usb_sample_reset(1);ko_usb_start();uint8_t data[46]={0};for(uint32_t i=0;i<100;i++)usb_sample_take(data,sizeof data);ko_usb_poll();
+ usb_sample_reset(1);ko_usb_start();uint8_t data[46]={0};for(uint32_t i=0;i<200;i++)usb_sample_take(data,sizeof data);usb_sample_take(data,sizeof data);ko_usb_poll();
  bad+=check("overrun rejects take instead of saving gaps",ko_usb.state==3 && ko_bank_active);
  uint32_t failed_erases=erases;ko_usb_start();bad+=check("failed take needs explicit discard before retry",ko_usb.state==3 && erases==failed_erases);ko_usb_discard();
  usb_sample_reset(1);ko_usb_start();feed(100);usb_sample_reset(0);ko_usb_poll();bad+=check("disconnect rejects a partial take",ko_usb.state==3);ko_usb_discard();
  usb_sample_reset(1);ko_usb_start();feed(5);ko_usb_stop();while(ko_usb.state==2)ko_usb_poll();
  bad+=check("odd-length take retains exact sample count",ko_usb.samples==115 && ko_usb.written==58 && ko_usb.state==4);
- ko.view=33;page_tap(B_ENV);page_tap(B_ENV);bad+=check("confirmed retry starts a new take without committing old take",ko_usb.state==1 && ko_usb.samples==0 && ko_bank_song_crc==songcrc);ko_usb_discard();
+ ko.view=33;if(ko_usb.ask)page_tap(B_OCTUP);page_tap(B_ENV);page_tap(B_ENV);bad+=check("confirmed retry starts a new take without committing old take",ko_usb.state==1 && ko_usb.samples==0 && ko_bank_song_crc==songcrc);ko_usb_discard();
  usb_sample_reset(1);ko_usb_start();ko_usb.capacity=256;feed(100);
  while(ko_usb.state==2)ko_usb_poll();bad+=check("capacity stops without writing past reserved audio",ko_usb.state==4 && ko_usb.samples==512 && ko_usb.written==256);ko_usb_discard();
  usb_sample_reset(1);ko_usb_start();fail_write=1;feed(100);fail_write=0;
@@ -126,7 +126,7 @@ int KO_USB_TEST_MAIN(void){
   uint8_t packet[46];uint32_t tick=0;
   for(uint32_t j=0;j<3000;j++){
    for(uint32_t i=0;i<23;i++){int16_t v=(int16_t)(12000*sin(tick++*.07));packet[i*2]=(uint8_t)v;packet[i*2+1]=(uint8_t)(v>>8);}
-   usb_sample_take(packet,46);ko_usb_poll();
+   usb_sample_take(packet,46);usb_sample_take(packet,46);ko_usb_poll();
   }
   ko_usb_stop();while(ko_usb.state==2)ko_usb_poll();
   uint32_t a=ranges[test][0],b=ranges[test][1],count=b-a,full_used=(ko_usb.start+ko_usb.written+255u)&~255u;

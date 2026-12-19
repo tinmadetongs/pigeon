@@ -1,0 +1,24 @@
+ui: empty compose                                                              ok
+ui: manual B advances                                                          ok
+ui: first pattern                                                              ok
+ui: repeat and queue                                                           ok
+ui: switch                                                                     ok
+ui: insert                                                                     ok
+ui: delete                                                                     ok
+ui: dirty guard                                                                ok
+ui: save                                                                       ok
+ui: recall                                                                     ok
+ui: bounded                                                                    ok
+ui: save full                                                                  ok
+ui: bounded                                                                    ok
+ui: save full                                                                  ok
+ui: bounded                                                                    ok
+ui: save full                                                                  ok
+ui: packed recall                                                              ok
+ui: packed recall                                                              ok
+ui: packed recall                                                              ok
+ui: first preserved                                                            ok
+ui: clear                                                                      ok
+ui: full live stop                                                             ok
+ui: 30 x 64 last bar                                                           ok
+ui: 30 x 64 ends exactly                                                       ok

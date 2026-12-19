@@ -1,0 +1,17 @@
+ui: OCT individual slot                                                        ok
+ui: isolated overrides                                                         ok
+ui: double resolution                                                          ok
+ui: valid metadata                                                             ok
+ui: saved                                                                      ok
+ui: restored                                                                   ok
+ui: separate gates pitch velocity                                              ok
+ui: reversible grid                                                            ok
+ui: overflow blocked                                                           ok
+ui: off-grid protected                                                         ok
+ui: ENV quick page                                                             ok
+ui: copy whole chop into target                                                ok
+ui: quick swap                                                                 ok
+ui: quick move                                                                 ok
+ui: drum repeat, pitch, velocity and offset                                    ok
+ui: individual chance                                                          ok
+ui: individual condition                                                       ok

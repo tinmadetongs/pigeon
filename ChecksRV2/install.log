@@ -1,0 +1,124 @@
+cr_stub_test: 16143 checks, 0 failed
+handshake answered                                   ok
+identity frame is FM-1_900                           ok
+  21 requests
+session commits (flash.bin exactly 0x93000)          ok
+headers + loader + confirm, no head reads            ok
+staged body == the package's loader                  ok
+LOADER.BIN head CRC                                  ok
+record at 0xE4F00 == RAM record                      ok
+record CRC / type / magic / ota_addr                 ok
+nothing written outside 0xE0000..0xE4FFF             ok
+boot cleanup retains the staged loader               ok
+second boot: nothing to do                           ok
+another board's size (0x9D000): -15, no commit, no erase ok
+host gone -> no commit, area clean                   ok
+no 'success' -> -13, no commit, area clean           ok
+ota test passed
+handshake answered                                   ok
+identity frame is FM-1_900                           ok
+  21 requests
+session commits (flash.bin exactly 0x93000)          ok
+headers + loader + confirm, no head reads            ok
+staged body == the package's loader                  ok
+LOADER.BIN head CRC                                  ok
+record at 0xE4F00 == RAM record                      ok
+record CRC / type / magic / ota_addr                 ok
+nothing written outside 0xE0000..0xE4FFF             ok
+boot cleanup retains the staged loader               ok
+second boot: nothing to do                           ok
+another board's size (0x9D000): -15, no commit, no erase ok
+host gone -> no commit, area clean                   ok
+no 'success' -> -13, no commit, area clean           ok
+ota test passed
+expanded bank can update to a preserving package     ok
+old layout rejected before staging older loader      ok
+unfinished bank upload blocks update staging         ok
+OTA bank layout: PASS
+loader refuses smaller layout before touching application or bank ok
+unknown pool boundary fails before any erase             ok
+Loader bank capacity: PASS
+wrong board area refused without erasing application or marker ok
+wrong board area refused without erasing application or marker ok
+damaged package (flash.bin CRC) refused, nothing erased  ok
+expanded package advertises checked KO layout            ok
+  rc 0, 1943 requests, 97 sector erases
+install completes                                        ok
+a sector changed in transfer after the check is read again ok
+app area and every reserved sample extent match          ok
+flash head [0, 0x4000) untouched                         ok
+finish asked (0xF0000000)                                ok
+update records cleared (RAM + flash 0xE4F00, the stock firmware's 0xE8F00) ok
+user data in Felucca's store that looks like a record is kept ok
+no write outside the allowed windows                     ok
+re-run with the same package erases nothing              ok
+standard downgrade with active bank refused before erase ok
+foreign key / damaged app head refused, nothing erased   ok
+loader test passed
+recovery install completes                               ok
+each flash operation boots only a committed body or rescues ok
+first write invalidates marker; commit page is last      ok
+first stub install has only its 16-operation window      ok
+OCT- requests stored loader                              ok
+  audited 1599 flash operations; 16 unprotected; 3 snapshots
+resume power-cut snapshot preserves all flash data       ok
+resume power-cut snapshot preserves all flash data       ok
+resume power-cut snapshot preserves all flash data       ok
+recovery install completes                               ok
+each flash operation boots only a committed body or rescues ok
+first write invalidates marker; commit page is last      ok
+first stub install has only its 16-operation window      ok
+OCT- requests stored loader                              ok
+  audited 52 flash operations; 0 unprotected; 1 snapshots
+resume power-cut snapshot preserves all flash data       ok
+PIGEON recovery tests passed
+CROW full release handshake from FM-1_016                        ok
+CROW full release handshake from FM-1_900                        ok
+compatibility: FM-1_015 / None: allow                            ok
+compatibility: FM-1_000 / None: refuse                           ok
+compatibility: FM-1_900 / PIGEON 0.1-dev: allow                  ok
+compatibility: FM-1_910 / FELUCCA v1.0: allow                    ok
+compatibility: FM-1_909 / FELUCCA 0.9-BETA: refuse               ok
+compatibility: FM-1_920 / FELUCCA SLOOP 2.2: refuse              ok
+compatibility: FM-1_920 / ChoralRoot 0.18: allow                 ok
+compatibility: FM-1_900 / MELODEE v0.11.1: allow                 ok
+compatibility: FM-1_920 / None: refuse                           ok
+compatibility: FM-1_900 / Other v1.0: refuse                     ok
+unsupported source refused before UPGRADE: None                  ok
+unsupported source refused before UPGRADE: FELUCCA SLOOP 2.2     ok
+unsupported source refused before UPGRADE: FELUCCA 0.9-BETA      ok
+unsupported source refused before UPGRADE: None                  ok
+unsupported source refused before UPGRADE: Other v1.0            ok
+PIGEON dev identity accepted only with read-only INFO            ok
+explicit CLI --force overrides unsupported-source guard          ok
+pack7 / unpack7 round trip                                       ok
+response: header, address, data, checksum                        ok
+product_of / logical_image (synthetic)                           ok
+install: running -> loader -> Felucca (11 reads)                 ok
+install: device already in update mode -> finishes the write     ok
+install: answer no -> nothing sent but the handshake             ok
+--info: identity of the connected FM-1                           ok
+--info: device in update mode                                    ok
+--info: control bytes in the device's identity are not printed   ok
+sample upload: slot names printable only                         ok
+sample upload: a malformed SMP_INFO reply is an error            ok
+no FM-1 port -> exit 3, lists the MIDI inputs                    ok
+--port that matches nothing -> exit 3                            ok
+--port picks a port the default match skips                      ok
+unplugged in step 1 -> exit 4 'lost', nothing written            ok
+unplugged during the write -> exit 4 at once                     ok
+loader stops answering -> exit 4 after the idle time             ok
+read past the package -> exit 4                                  ok
+another identity after the restart -> exit 6                     ok
+another model -> exit 6, nothing sent                            ok
+no loader after step 1 -> exit 5                                 ok
+package without the loader marker -> exit 2, no MIDI             ok
+... installs with --force                                        ok
+not a package -> exit 2                                          ok
+missing file -> exit 2                                           ok
+logical_image / product_of == fm1pkg.js (felucca.fwsc, FM-1_900) ok
+felucca.fwsc carries the Felucca loader marker                   ok
+official V15 restore: skipped (needs FM-1_v15.fwsc in the repo root)
+install tests passed
+Installer safety: source classification, read-only INFO, and pre-UPGRADE refusal passed.
+Selected pair, missing ports and PIGEON rediscovery passed.

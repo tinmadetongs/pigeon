@@ -63,6 +63,7 @@ static int exercise(const uint8_t *base, uint32_t nfo,int previous_stub) {
     }
     return bad;
 }
+#ifndef CROW_STOCK_TEST
 int main(int argc,char **argv) {
     if(argc!=4) {puts("usage: recovery OLD.fwsc NEW.fwsc SAME_STUB.fwsc");return 2;}
     size_t n;uint8_t *old=load_logical(argv[1],&n);
@@ -74,3 +75,4 @@ int main(int argc,char **argv) {
     memcpy(base,nor,sizeof base);bad+=exercise(base,nf,1);
     puts(bad?"PIGEON RECOVERY FAILED":"PIGEON recovery tests passed");return bad!=0;
 }
+#endif

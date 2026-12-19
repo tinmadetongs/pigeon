@@ -5,11 +5,12 @@
 static struct {
     uint32_t pos, rendered, last_ms, start_ms, rem, interval_ms;
     uint32_t pulse_samples, interp_q8, tempo_ms;
-    uint8_t mode, have_pulse, tempo_valid, tempo_n;
+    uint8_t owner, mode, have_pulse, tempo_valid, tempo_n;
 } midi_clock;
 
 static __attribute__((noinline)) void midi_clock_transport(uint32_t status, uint32_t ms)
 {
+    if(CROW_EXTERNAL && status==0xFBu && chain.armed)status=0xFAu;
     if (status == 0xFAu) {                         /* Start: step zero */
         midi_clock.pos = midi_clock.rendered = midi_clock.rem = 0;
         midi_clock.have_pulse = midi_clock.tempo_valid = 0;
@@ -26,7 +27,7 @@ static __attribute__((noinline)) void midi_clock_transport(uint32_t status, uint
             motion_begin();
         song.playing = 1;
     } else if (status == 0xFCu) {
-        seq_stop();
+        seq_halt(CROW_EXTERNAL && chain.running);
     }
 }
 

@@ -1,0 +1,32 @@
+words: 51 own + 50 common -> ./web/words/84859cb5f4.json (2066 B)
+size: 787 main-loop functions built for size (262 not in this build; 152 reached from an interrupt kept -Os)
+loader: image 9308 B at 0x1c0a800, bss end 0x1c0fa50
+loader: ota.bin 7950 B
+face S: LittleCharacterRegular.ttf 11px h13 base10  105 glyphs x 1  data 2062 B + table 840 B + kern 0 B (0 pairs) = 2912 B   digit adv 6.00px
+face M: LittleCharacterRegular.ttf 15px h17 base13  105 glyphs x 1  data 2700 B + table 840 B + kern 0 B (0 pairs) = 3550 B   digit adv 9.00px
+face L: LittleCharacterRegular.ttf 28px h31 base24  41 glyphs x 1  data 2723 B + table 328 B + kern 0 B (0 pairs) = 3091 B   digit adv 16.00px
+fonts total 9553 B  -> ./build/gen/ui_fonts.h
+2 extra bytes in post.stringData array
+2 extra bytes in post.stringData array
+icons: x_oct_up: symbol_pitch_up not in the font yet, using control_arrow_up
+icons: x_oct_dn: symbol_pitch_down not in the font yet, using control_arrow_down
+icons 12px: 99 cells, 4005 B
+icons 16px: 39 cells, 2590 B
+icons 24px: 6 cells, 667 B
+icons code: 57 B
+icons total 7319 B -> ./build/gen/ui_icons.h   (87 legacy names + 36 new)
+control labels: 29 text labels; 0 B keycap bitmaps; knob arcs 584 B -> ./build/gen/ui_keycaps.h
+fm6 patches: 8 -> ./build/gen/felucca_fm6.h
+generated waves into ./build/genwav
+samples: 5 sets, 11 zones, 126244 B ADPCM, SLICE BREAK 44100 samples, SLICE PIANO (shared) 16537 samples (cached)
+splash: 240x240, 3844 bytes (lossless row delta, was 58112)
+stub: 2280 B of 3808 (59.9%), version 5, sha256 4957ddd47811bdcf
+  ok    .ram_text: 1066 insns, no calls
+  ok    image 367880 B; RAM .data+.bss 60664 B of 65536; pool 355116 B of 376832
+  ok    register access: hal/ only (src/, loader/ clean)
+app      ./build/felucca.bin  367880 B
+loader   ./build/loader/ota.bin  7950 B
+package  ./build/felucca.fwsc  611106 B, identity FM-1_900
+PIGEON profile: 1118 symbols checked; no inherited screens or unused synth renderers
+PIGEON assets: 3844 B compressed splash; no synth preset RAM banks or factory patches
+PIGEON: build/pigeon.fwsc

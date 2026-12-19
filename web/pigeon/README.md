@@ -1,6 +1,6 @@
-# PIGEON sample loader — 0.5 candidate
+# CROW sample loader — 1.0.0rv2
 
-A standalone browser tool for PIGEON on the FM1. The same files run on macOS,
+A standalone browser tool for CROW on the FM1. The same files run on macOS,
 Windows, and Linux, locally or on an HTTPS website. There is no backend, account,
 CDN dependency or audio upload. Successful firmware installs may report an
 anonymous completion count; samples and device identity are not included. Chrome or Edge is recommended for USB MIDI/SysEx.
@@ -36,7 +36,7 @@ or service workers correctly. No Python or download is needed on the hosted webs
    kit locally; a single pad file replaces only that pad. Clear kit removes all pads.
 5. **Save bank** downloads `.kob`. **Try this bank in emulator** opens the applied
    bank or loaded session in the hosted emulator; switch it on to load the content.
-   The 0.5 candidate has **500 KiB usable shared storage** between both songs and kit.
+   The 1.0.0 has **500 KiB usable shared storage** between both songs and kit.
    Previous expanded layouts have 496 KiB; older connected firmware is limited to its reported capacity before any transfer. Unlimited browser banks may not fit hardware.
 6. **Connect / back up** opens FM1 ports and backup tools. Connect matching ports,
    back up the device separately, then **Send bank to FM1** and review the change.
@@ -72,11 +72,11 @@ and conditions require the updated firmware. Save full session
 exports the edits; Restore session applies them to the instrument. Local session
 edits persist across reloads.
 
-**Firmware update** accepts a local PIGEON `.fwsc`, validates package checksums
+**Firmware update** accepts a local CROW `.fwsc`, validates package checksums
 and identity, reads the connected version, saves a full recovery session before
 installing, and verifies the returning identity. Keep USB connected during the
-update. This path uses M-UPGRADE over USB MIDI SysEx. The 0.5 candidate
-still requires the final hardware checks in the acceptance record. Updating needs a responsive PIGEON
+update. This path uses M-UPGRADE over USB MIDI SysEx. The 1.0.0
+still requires the final hardware checks in the acceptance record. Updating needs a responsive CROW
 device so the mandatory backup can complete. For a device already in loader
 mode, use the CLI installer recovery procedure.
 
@@ -197,7 +197,7 @@ project. Unedited note timing, automation, routing headers and opaque project
 tail bytes are preserved. The editor validates a project before writing it back.
 
 Keep the original full recovery archive before updating: public v0.3.1 cannot
-load v0.4 projects. The [0.5 tutorial](../../docs/PIGEON_V05_GUIDE.md) covers
+load v0.4 projects. The [0.5 tutorial](../../docs/CROW_V05_GUIDE.md) covers
 USB sampling, retained chops, per-note timing and complete-session workflows.
 Scratch is excluded from the 0.5 product build.
 
@@ -220,4 +220,4 @@ collect more, then assemble selected library chops into a song or kit. Export
 chops and trim song** previews discarded audio and the encoded space change
 before confirmation; local Undo restores the old bank. It renumbers retained
 chops consecutively. The FM1's Keep selected chops screen instead preserves key
-numbers when keeping in the same song. See the [0.5 tutorial](../../docs/PIGEON_V05_GUIDE.md).
+numbers when keeping in the same song. See the [0.5 tutorial](../../docs/CROW_V05_GUIDE.md).

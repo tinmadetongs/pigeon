@@ -141,10 +141,10 @@ static void palette_set(uint32_t i)
 {
     const ui_pal_t *p = &UI_PALETTES[i % NPALETTES];
 #if defined(FELUCCA_KO) && FELUCCA_KO
-    ui_pal_t green = *p;
+    ui_pal_t purple = *p;
     if (ko_palette_on) {
-        green.bg = 0x0020; green.surf = 0x0101; green.text = 0xBFF7;
-        green.theme = 0x07E0; green.accent = 0xAFE8; p = &green;
+        purple.bg = 0x0000; purple.surf = 0x1805; purple.text = 0xEEFF;
+        purple.theme = 0x9AFB; purple.accent = 0xCCFF; p = &purple;
     }
 #endif
     i %= NPALETTES;

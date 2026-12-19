@@ -1,0 +1,168 @@
+ui: input meter reports full scale and latches clipping                        ok
+ui: meter falls to silence while clip warning remains                          ok
+ui: idle recorder reports available seconds                                    ok
+ui: empty bank cannot silently redirect Song 2 to Song 1                       ok
+ui: USB recording arms without an existing bank                                ok
+ui: preparation skips already blank sectors                                    ok
+ui: new take clears clipping and input peak                                    ok
+ui: USB capture drains and prepares a bounded ADPCM take                       ok
+ui: record cannot overwrite an unsaved take                                    ok
+ui: retry asks before discarding take                                          ok
+ui: cancel retry retains ready take                                            ok
+ui: audition leaves committed bank untouched                                   ok
+ui: play toggles unsaved audition off                                          ok
+ui: audition ends at exact take boundary                                       ok
+ui: first keep asks before writing header                                      ok
+ui: cancel confirmation retains ready take                                     ok
+ui: USB take saves as a validated first song                                   ok
+ui: recorded ADPCM decodes to audible PCM through the real player              ok
+ui: unsaved audition matches saved IMA decoder                                 ok
+ui: saving opens recorded waveform                                             ok
+ui: cancelled take leaves committed header and audio intact                    ok
+ui: cancelled take survives reboot                                             ok
+ui: second USB take replaces only song 2                                       ok
+ui: save uses and opens the destination captured at record start               ok
+ui: replacing Song 1 preserves Song 2 audio and range                          ok
+ui: Song 1 replacement survives bank scan                                      ok
+ui: drum track records into the selected pad                                   ok
+ui: overrun rejects take instead of saving gaps                                ok
+ui: failed take needs explicit discard before retry                            ok
+ui: disconnect rejects a partial take                                          ok
+ui: odd-length take retains exact sample count                                 ok
+ui: confirmed retry starts a new take without committing old take              ok
+ui: capacity stops without writing past reserved audio                         ok
+ui: program failure rejects take and preserves original header                 ok
+ui: near-full bank reserves waveform without erasing past pool                 ok
+ui: near-full capture stops with waveform space intact                         ok
+ui: USB sampler is reachable and survives the UI guard                         ok
+ui: sampler envelope button starts a take                                      ok
+ui: sampler discard and exit return to chop playback                           ok
+ui: USB screen regression renders the active sampler                           ok
+ui: idle recorder refresh never overwrites its own status text                 ok
+ui: recorder destination never erases the heading                              ok
+ui: all USB sampler states fit the device screen                               ok
+ui: all recording writes remain in sample pool                                 ok
+ui: dual-song kit fixture loads                                                ok
+ui: Song 1 recording preserves all kit zones and kit audio                     ok
+ui: Song 1 recording preserves fixture Song 2                                  ok
+ui: fine and coarse trim controls adjust both boundaries                       ok
+ui: trim controls cannot cross or produce a too-short take                     ok
+ui: trim audition starts at selected sample with correct decoder state         ok
+ui: cancelled trim confirmation preserves complete take and bounds             ok
+ui: trim saves exact length and reclaims unselected tail                       ok
+ui: trimmed ADPCM retains selected audio without missing sectors               ok
+ui: trimmed bank survives reboot with waveform and kit intact                  ok
+ui: fine and coarse trim controls adjust both boundaries                       ok
+ui: trim controls cannot cross or produce a too-short take                     ok
+ui: trim audition starts at selected sample with correct decoder state         ok
+ui: cancelled trim confirmation preserves complete take and bounds             ok
+ui: trim saves exact length and reclaims unselected tail                       ok
+ui: trimmed ADPCM retains selected audio without missing sectors               ok
+ui: trimmed bank survives reboot with waveform and kit intact                  ok
+ui: fine and coarse trim controls adjust both boundaries                       ok
+ui: trim controls cannot cross or produce a too-short take                     ok
+ui: trim audition starts at selected sample with correct decoder state         ok
+ui: cancelled trim confirmation preserves complete take and bounds             ok
+ui: trim saves exact length and reclaims unselected tail                       ok
+ui: trimmed ADPCM retains selected audio without missing sectors               ok
+ui: trimmed bank survives reboot with waveform and kit intact                  ok
+ui: fine and coarse trim controls adjust both boundaries                       ok
+ui: trim controls cannot cross or produce a too-short take                     ok
+ui: trim audition starts at selected sample with correct decoder state         ok
+ui: cancelled trim confirmation preserves complete take and bounds             ok
+ui: trim saves exact length and reclaims unselected tail                       ok
+ui: trimmed ADPCM retains selected audio without missing sectors               ok
+ui: trimmed bank survives reboot with waveform and kit intact                  ok
+ui: fine and coarse trim controls adjust both boundaries                       ok
+ui: trim controls cannot cross or produce a too-short take                     ok
+ui: trim audition starts at selected sample with correct decoder state         ok
+ui: cancelled trim confirmation preserves complete take and bounds             ok
+ui: trim saves exact length and reclaims unselected tail                       ok
+ui: trimmed ADPCM retains selected audio without missing sectors               ok
+ui: trimmed bank survives reboot with waveform and kit intact                  ok
+ui: trim write failure never commits a partial take                            ok
+ui: committed bank survives trim write failure                                 ok
+USB sample persistence: PASS
+ui: reclaim write failure enters read-only recovery                            ok
+ui: interrupted reclaim still exports complete CRC-valid logical bank          ok
+ui: reboot resumes interrupted compaction                                      ok
+ui: compaction preserves both songs and kit without re-encoding                ok
+ui: repeat reclaim is a harmless no-op                                         ok
+ui: threshold wait does not consume recording duration                         ok
+ui: fixed seconds stop exactly after threshold trigger                         ok
+ui: bar recording derives duration from tempo                                  ok
+ui: pad recording preserves other sounds and their settings                    ok
+ui: reclaim supports a kit appended after the songs                            ok
+ui: on-device keep merges overlapping selected audio                           ok
+ui: collection settings survive loss of the ordinary metadata copy             ok
+ui: cross-song collection fills empty keys and preserves the source            ok
+ui: occupied USB destination asks before write                                 ok
+ui: cancel returns to picker with intact take                                  ok
+ui: K4 wraps to slot 32                                                        ok
+ui: slot 32 saves trimmed take leaving empty gap                               ok
+ui: overwrite one slot preserves other assignments                             ok
+ui: external MIDI routes consecutive semitones to chop 2                       ok
+ui: external MIDI routes consecutive semitones to chop 2                       ok
+ui: external MIDI routes consecutive semitones to chop 2                       ok
+ui: song widths are independent                                                ok
+ui: no delete prompt before one second                                         ok
+ui: hold cannot confirm itself                                                 ok
+ui: delete cancel or confirm preserves adjacent keys                           ok
+ui: no delete prompt before one second                                         ok
+ui: hold cannot confirm itself                                                 ok
+ui: delete cancel or confirm preserves adjacent keys                           ok
+ui: post-record CHOP prompt                                                    ok
+ui: single survives reload                                                     ok
+ui: last deletion leaves no occupied key                                       ok
+ui: same transients saved as single or auto after reload                       ok
+ui: same transients saved as single or auto after reload                       ok
+ui: Song 2 slot six leaves Song 1 intact                                       ok
+ui: Crow screens fit display                                                   ok
+Integrated sample reclaim: PASS
+ui: drum destination and pad 16                                                ok
+ui: reject overflow without writing                                            ok
+ui: cancel before overwrite                                                    ok
+ui: copy opens first destination pad                                           ok
+ui: two independent one shots in mark order                                    ok
+ui: other pads and songs retained                                              ok
+ui: standard pad defaults                                                      ok
+ui: preserve kit sequencer and quantize                                        ok
+ui: copied kit survives deleting original chop and reclaim                     ok
+ui: drum destination and pad 16                                                ok
+ui: reject overflow without writing                                            ok
+ui: cancel before overwrite                                                    ok
+ui: copy opens first destination pad                                           ok
+ui: two independent one shots in mark order                                    ok
+ui: other pads and songs retained                                              ok
+ui: standard pad defaults                                                      ok
+ui: preserve kit sequencer and quantize                                        ok
+ui: copied kit survives deleting original chop and reclaim                     ok
+ui: near-full kit refuses without damage                                       ok
+ui: failed pad write leaves original kit live                                  ok
+Loaded song 1 codec 2 rate 22050 used 341360
+ui: loader bank chop to kit                                                    ok
+ui: copied MP3 hit sounds after note off then ends                             ok
+Loaded song 2 codec 2 rate 22050 used 444539
+ui: loader bank chop to kit                                                    ok
+ui: copied MP3 hit sounds after note off then ends                             ok
+ui: 16 MP3 chops copied in one operation                                       ok
+ui: oversized hit refused with live kit intact                                 ok
+ui: hold opens numbered pad prompt without deleting                            ok
+ui: cancel preserves entire kit                                                ok
+ui: hold opens numbered pad prompt without deleting                            ok
+ui: pad delete survives rescan and reclaims space                              ok
+ui: unaffected songs and adjacent pad intact                                   ok
+ui: empty pad cannot be deleted twice                                          ok
+ui: failed delete keeps pad                                                    ok
+ui: delete final pad without emptying songs                                    ok
+ui: refill an empty kit                                                        ok
+Crow pad errors 0
+ui: pad editor opens                                                           ok
+ui: trim bounds                                                                ok
+ui: trim recall                                                                ok
+ui: clear 2                                                                    ok
+ui: clear 1                                                                    ok
+ui: second clear prompt                                                        ok
+ui: cancel kit clear                                                           ok
+ui: second clear prompt                                                        ok
+ui: clear kit                                                                  ok

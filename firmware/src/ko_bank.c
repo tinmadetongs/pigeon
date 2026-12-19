@@ -146,6 +146,9 @@ static void ko_bank_scan(void)
         usr_nz[k] = 0; memset(usr_zone[k], 0, sizeof usr_zone[k]); slc_user_scan(k,0);
     }
     ko_bank_read(0,&ko_bank,sizeof ko_bank);
+#if defined(CROW_LIMIT) && FELUCCA_SAMPLER_ONLY
+    crow_capacity=ko_bank.magic==KO_BANK_MAGIC && ko_bank.used>CROW_LIMIT && ko_bank.used<=KO_BANK_CAPACITY ? KO_BANK_CAPACITY:CROW_LIMIT;
+#endif
     if (ko_bank.version==3) ko_bank_read(sizeof ko_bank,&ko_bank_second,sizeof ko_bank_second);
     if (!ko_bank_header_valid(&ko_bank) || ko_bank_crc(KO_BANK_HEAD,ko_bank.used-KO_BANK_HEAD) != ko_bank.crc ||
         !ko_bank_index_valid() || !ko_bank_second_valid(&ko_bank,&ko_bank_second)) return;
@@ -154,7 +157,7 @@ static void ko_bank_scan(void)
     ko_bank_kit_crc = ko_bank_crc(ko_bank.kit_off,ko_bank.kit_len);
     usr_nz[0] = 1;
     usr_zone[0][0] = (smp_zone_t){.off=KO_VOFF+ko_bank.song_off,.n=ko_bank.codec==KO_CODEC_IMA?ko_bank.samples:0,
-        .le=ko_bank.samples-1,.rate=(ko_bank.rate*65536u+22050u)/44100u,.root16=960,.hi=127};
+        .le=ko_bank.samples-1,.rate=ko_bank.rate==16537?24576:(ko_bank.rate*65536u+22050u)/44100u,.root16=960,.hi=127};
     usr_nz[1] = ko_bank.kit_n;
     for (uint32_t i = 0; i < ko_bank.kit_n; i++) {
         usr_zone[1][i] = ko_bank.zone[i]; usr_zone[1][i].off += KO_VOFF+ko_bank.kit_off;
@@ -164,7 +167,7 @@ static void ko_bank_scan(void)
         usr_nz[2]=1;
         usr_zone[2][0]=(smp_zone_t){.off=KO_VOFF+ko_bank_second.song_off,
             .n=ko_bank_second.codec==KO_CODEC_IMA ? ko_bank_second.samples : 0,
-            .le=ko_bank_second.samples-1,.rate=(ko_bank_second.rate*65536u+22050u)/44100u,.root16=960,.hi=127};
+            .le=ko_bank_second.samples-1,.rate=ko_bank_second.rate==16537?24576:(ko_bank_second.rate*65536u+22050u)/44100u,.root16=960,.hi=127};
     }
     slc_user_scan(2,usr_nz[2]!=0);
     slc_user_scan(0,1); slc_user_scan(1,ko_bank.kit_n != 0);

@@ -756,7 +756,18 @@ static uint32_t track_render(track_t *t, int32_t *out, uint32_t n)
         m.shape = (64 << 8) + ((lfo * p[P_LD_SHP]) >> 7) + ((m.envq15 * p[P_ED_SHP]) >> 7);
         if (mod.on)                                     /* the modulation matrix (mod.c) */
             mod_voice(t, v, &m, v->fine + tune_fine + bend_fine);
-        e->render(t, v, spread_on > v->side ? spread_buf : out, n, &m);   /* (SPREAD: the left ones) */
+        int32_t *destination=spread_on > v->side ? spread_buf : out;
+#if FELUCCA_KO
+        if(ko_song(t) && ((uint32_t)v->s[4]&KO_VOICE)){
+            uint32_t bus=(uint32_t)crow_voice_bus[t==trk+2][i]-1u;
+            if(bus<CROW_BUSES && !ko_muted(t)){
+                destination=crow_audio[bus];
+                if(!(crow_active&(1u<<bus)))memset(destination,0,n*sizeof *destination);
+                crow_active|=1u<<bus;
+            }
+        }
+#endif
+        e->render(t, v, destination, n, &m);   /* (SPREAD: the left ones) */
         nr++;
     }
     if (spread_on)

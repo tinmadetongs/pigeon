@@ -47,11 +47,10 @@ int main(void)
     quiet();ko_pattern_poll();bad+=check("stopping makes the last playing pattern editable",ko_pattern_sel==1 && trk[0].step[0].note[0]==63 && !ko_launch_ready && ko_launch_pending==255);
     ko_pattern_sel=0;ko_pattern_start(0);start_requested();ticks(48);
     bad+=check("pattern playback loops past three bars",song.playing && chain.running && ko_launch_mode);quiet();ko_pattern_poll();
-    chain_defaults(&chain_config);ko.view=9;ko_section=0;ko_section_add(0);ko_arrange_turn(2,1);ko_section_add(1);
-    bad+=check("arrangement appends sections and repeat counts",chain_config.count==2 && chain_config.row[0].repeat==2 && chain_config.row[1].slot[0]==1);
+    ko.view=9;cs_load(0);cs.len=3;cs.data[0]=cs.data[1]=0;cs.data[2]=1;cs.compose=0;
     ko_pattern_start(1);start_requested();ticks(16);
-    bad+=check("section A repeats before advancing",chain.running && chain.row==0 && chain.remaining==1);ticks(16);
-    bad+=check("chain advances all sampler tracks to section B together",chain.running && chain.row==1 && chain.lane[0]==1 && chain.lane[1]==1 && (SAMPLER_PARTS<3 || chain.lane[2]==1));ticks(16);
+    bad+=check("section A repeats before advancing",chain.running && cs.pos==1);ticks(16);
+    bad+=check("chain advances all sampler tracks to section B together",chain.running && cs.pos==2 && chain.lane[0]==1 && chain.lane[1]==1 && (SAMPLER_PARTS<3 || chain.lane[2]==1));ticks(16);
     bad+=check("arrangement stops after its final repeat",!song.playing && !chain.running);quiet();
     ko_pattern_sel=0;ko_pattern_save();project_used(0);
     if(FELUCCA_SAMPLER_ONLY){
@@ -59,9 +58,6 @@ int main(void)
         bad+=check("legacy hidden lane cannot read beyond compact pattern cache",seq_steps(&trk[NTRK-1])==chain_silent);
         chain.running=0;
     }
-    bad+=check("arrangement round-trips through unchanged FUNA format",proj_scratch.chain.count==2 && proj_scratch.chain.row[0].repeat==2 && sizeof(ko_record_t)==544);
-    ko.view=9;ko_section=0;ko_section_delete();bad+=check("delete removes selected section and closes the gap",chain_config.count==1 && chain_config.row[0].slot[0]==1);
-    while(chain_config.count<CHAIN_ROWS) ko_section_add(0);ko_section_add(1);bad+=check("arrangement respects sixteen-section limit",chain_config.count==CHAIN_ROWS && chain_valid(&chain_config));
     ko.view=0;page_tap(B_SCL);bad+=check("SCL opens pattern selection",ko.view==8);
     frame();uint32_t held_before=trk[0].nheld;fm1_in.notes=host_notes=1u;keyboard_block();frame();fm1_in.notes=host_notes=0;keyboard_block();frame();
     bad+=check("pattern selection keys do not trigger samples",song.grid==4 && trk[0].nheld==held_before);
@@ -72,7 +68,7 @@ int main(void)
     page_tap(B_ARP);bad+=check("mixer retains mute and solo page",ko.view==6);ko_knob(1,1);bad+=check("mixer mute acts on its own track",trk[1].p[P_MUTE]==1);ko_knob(1,-1);
     page_tap(B_ARP);old=trk[0].p[P_DLY];ko_knob(0,1);bad+=check("delay mixer has independent track sends",ko.view==11 && trk[0].p[P_DLY]>old && trk[1].p[P_DLY]==0);
     page_tap(B_ARP);ko_knob(1,1);bad+=check("chorus mixer adjusts kit send",ko.view==12 && trk[1].p[P_CHOR]>0);
-    page_tap(B_ARP);ko_knob(0,1);bad+=check("reverb mixer adjusts song send",ko.view==13 && trk[0].p[P_REV]>0);
+    page_tap(B_ARP);bad+=check("mixer ends after chorus",ko.view==0);page_tap(B_ARP);
     ko_draw();host_fl_begin();ko_knob(0,1);ko_draw();bad+=check("mixer edits use buffered partial updates",!host_fl_end(26,240));
     const char *screens=getenv("KO_SCREEN_DIR");if(screens){ko_palette_on=1;palette_set(settings.palette);ko.view=8;screen_save(screens,"patterns");ko.view=9;screen_save(screens,"arrangement");ko.view=10;screen_save(screens,"mixer");}
     quiet();ko_pattern_sel=0;ko_pattern_start(0);start_requested();

@@ -13,7 +13,7 @@ version=os.environ['PIGEON_RELEASE_VERSION']
 if not re.fullmatch(r'(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)(?:-(?:alpha|beta|rc)\.(?:0|[1-9]\d*))?',version):
     raise SystemExit('Release version must be X.Y.Z or X.Y.Z-beta.N (alpha/rc also supported), without v.')
 source=Path('firmware/src/project_identity.h').read_text()
-match=re.search(r'^#define FW_DISPLAY_VERSION "v([^"\n]+)"$',source,re.M)
+match=re.search(r'^#define CROW_VERSION "([^"\n]+)"$',source,re.M)
 if not match or match[1]!=version:
     raise SystemExit('Release tag must match the embedded PIGEON display version.')
 output=Path('build/signed')

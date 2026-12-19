@@ -1,3 +1,4 @@
+import {convert,rateMenu,packClips,storedPad,sourcePieces,rateOf} from './rates.js';
 import {mountChopLibrary} from './chop-library.js';
 import {sessionInfo,replacementNotice} from "./session-info.js";
 import { arrangeWorkspace } from "./layout.js";
@@ -167,7 +168,7 @@ async function context() {
 async function readAudio(file) {
   if (!file || file.size > 256 * 1024 * 1024)
     throw Error("Choose an audio file smaller than 256 MiB");
-  const c = await context();
+  const c = new OfflineAudioContext(1,1,44100);
   let b;
   try {
     b = await c.decodeAudioData(await file.arrayBuffer());
@@ -178,6 +179,11 @@ async function readAudio(file) {
     throw Error(
       "Choose audio shorter than 10 minutes, then trim the section to fit",
     );
+  const wide=new Float32Array(b.length);
+  for(let ch=0;ch<b.numberOfChannels;ch++){
+    const channel=b.getChannelData(ch);
+    for(let i=0;i<b.length;i++)wide[i]+=channel[i]/b.numberOfChannels;
+  }
   const render = new OfflineAudioContext(
       1,
       Math.ceil(b.duration * 22050),
@@ -189,7 +195,7 @@ async function readAudio(file) {
   s.start();
   const mono = (await render.startRendering()).getChannelData(0);
   return {
-    pcm: mono.slice(),
+    pcm: mono.slice(),wide,wideHz:44100,
     filename: file.name,
     name: file.name.replace(/\.[^.]+$/, ""),
     duration: mono.length / 22050,
@@ -305,10 +311,10 @@ function render() {
   chopLibrary?.refresh();
   const info = image ? inspect(image) : null;
   $("used").textContent = info
-    ? `${(info.payloadUsed / 1024).toFixed(1)} / 500 KiB used`
+    ? `${(info.payloadUsed / 1024).toFixed(1)} / 468 KiB used`
     : "No bank loaded";
   $("free").textContent = info
-    ? `${(info.free / 1024).toFixed(1)} KiB free`
+    ? info.free<0 ? `${(-info.free / 1024).toFixed(1)} KiB over the eight-pattern limit` : `${(info.free / 1024).toFixed(1)} KiB free`
     : "Import Song 1 to start, or open a bank.";
   $("capacity").value = info?.payloadUsed || 0;
   for (let i = 0; i < 2; i++) {
@@ -351,7 +357,7 @@ function render() {
 for (let i = 0; i < 2; i++) {
   const section = document.createElement("article");
   section.className = "song";section.dataset.song=String(i);
-  section.innerHTML = `<div class="song-header"><p class="eyebrow">SONG ${i + 1}</p><strong class="song-name" id="name${i}">Empty</strong></div><p class="song-info" id="info${i}"></p><canvas class="wave" id="wave${i}" aria-label="Song ${i + 1} waveform"></canvas><div class="timeline-strip" id="timeline-strip${i}" aria-label="Song clips — drag to rearrange"></div><p class="wave-help">Drag to select audio. Backspace/Delete removes the selection; S splits at the cursor. Ctrl/Cmd+C, X, V and Z copy, cut, paste and undo. Drag the S/E flags to adjust the range. Scroll to zoom; Alt-drag or the overview pans.</p><div class="timeline-actions"><button id="draft-delete${i}" data-audio-edit>Delete selection</button><button id="draft-keep${i}" data-audio-edit>Keep selection</button><button id="draft-split${i}" data-audio-edit>Split at cursor</button><button id="draft-copy${i}" data-audio-edit>Copy</button><button id="draft-cut${i}" data-audio-edit>Cut</button><button id="draft-paste${i}" data-audio-edit>Paste at cursor</button><button id="draft-undo${i}" data-audio-edit>Undo audio edit</button><button id="draft-redo${i}" data-audio-edit>Redo audio edit</button><button id="draft-stored${i}" data-bank>Edit stored song</button><button id="draft-clear${i}">Clear draft</button></div><label>Add audio files (appends to this song)<input id="file${i}" type="file" accept="audio/*" multiple></label><div class="trim"><label>Start (seconds)<input id="start${i}" type="number" min="0" step="0.01" value="0"></label><label>End (seconds)<input id="end${i}" type="number" min="0" step="0.01" value="0"></label><label>Quality<select id="rate${i}">${[24, 32, 40, 48, 56, 64].map((n) => `<option value="${n}" ${n === 64 ? "selected" : ""}>${n} kbps</option>`).join("")}</select></label></div><p id="source-name${i}"></p><details class="clip-builder" open><summary>Clips — drag to rearrange</summary><p>Drop clips into a new order, or use Move up/down. Whole clips occupy the first chop keys; automatic slices fill the remaining slots, up to 32 total. Trims, gain and short fades are local; Apply writes them into the bank.</p><div id="clips${i}"></div><label>Add files<input id="append${i}" type="file" accept="audio/*" multiple></label><button id="merge${i}">Rebuild song from clips</button></details><div class="edit-fields"><label>Zoom<input id="trim-zoom${i}" type="range" min="0" max="8" step="0.01" value="0"></label><output id="trim-cursor${i}">Cursor 0.000 s</output><label>Loop preview<select id="trim-loop${i}"><option value="0">Off</option><option value="1">On</option></select></label><button id="trim-stop${i}">Stop preview</button></div><p id="estimate${i}">Choose a file to trim and estimate its size.</p><div class="song-actions"><button id="preview${i}" class="secondary">Preview section</button><button id="stored${i}" class="secondary" data-bank>Preview stored song</button><button id="apply${i}">Apply to local Song ${i + 1}</button></div>`;
+  section.innerHTML = `<div class="song-header"><p class="eyebrow">SONG ${i + 1}</p><strong class="song-name" id="name${i}">Empty</strong></div><p class="song-info" id="info${i}"></p><canvas class="wave" id="wave${i}" aria-label="Song ${i + 1} waveform"></canvas><div class="timeline-strip" id="timeline-strip${i}" aria-label="Song clips — drag to rearrange"></div><p class="wave-help">Drag to select audio. Backspace/Delete removes the selection; S splits at the cursor. Ctrl/Cmd+C, X, V and Z copy, cut, paste and undo. Drag the S/E flags to adjust the range. Scroll to zoom; Alt-drag or the overview pans.</p><div class="timeline-actions"><button id="draft-delete${i}" data-audio-edit>Delete selection</button><button id="draft-keep${i}" data-audio-edit>Keep selection</button><button id="draft-split${i}" data-audio-edit>Split at cursor</button><button id="draft-copy${i}" data-audio-edit>Copy</button><button id="draft-cut${i}" data-audio-edit>Cut</button><button id="draft-paste${i}" data-audio-edit>Paste at cursor</button><button id="draft-undo${i}" data-audio-edit>Undo audio edit</button><button id="draft-redo${i}" data-audio-edit>Redo audio edit</button><button id="draft-stored${i}" data-bank>Edit stored song</button><button id="draft-clear${i}">Clear draft</button></div><label>Add audio files (appends to this song)<input id="file${i}" type="file" accept="audio/*" multiple></label><div class="trim"><label>Start (seconds)<input id="start${i}" type="number" min="0" step="0.01" value="0"></label><label>End (seconds)<input id="end${i}" type="number" min="0" step="0.01" value="0"></label><label>MP3 bitrate<select id="rate${i}">${[24, 32, 40, 48, 56, 64].map((n) => `<option value="${n}" ${n === 64 ? "selected" : ""}>${n} kbps</option>`).join("")}</select></label></div><p id="source-name${i}"></p><details class="clip-builder" open><summary>Clips and sample rates</summary><p>Choose IMA for variable rates. If any clip uses IMA, this entire song uses IMA and MP3 clips use 22.050 kHz. Drop clips into a new order, or use Move up/down. Whole clips occupy the first chop keys; automatic slices fill the remaining slots, up to 32 total. Trims, gain and short fades are local; Apply writes them into the bank.</p><div id="clips${i}"></div><label>Add files<input id="append${i}" type="file" accept="audio/*" multiple></label><button id="merge${i}">Rebuild song from clips</button></details><div class="edit-fields"><label>Zoom<input id="trim-zoom${i}" type="range" min="0" max="8" step="0.01" value="0"></label><output id="trim-cursor${i}">Cursor 0.000 s</output><label>Loop preview<select id="trim-loop${i}"><option value="0">Off</option><option value="1">On</option></select></label><button id="trim-stop${i}">Stop preview</button></div><p id="estimate${i}">Choose a file to trim and estimate its size.</p><div class="song-actions"><button id="preview${i}" class="secondary">Preview section</button><button id="stored${i}" class="secondary" data-bank>Preview stored song</button><button id="apply${i}">Apply to local Song ${i + 1}</button></div>`;
   $("songs").append(section);
   trimWaves[i] = new WaveEditor($(`wave${i}`), (a, b) => {
     $(`start${i}`).value = (a / 22050).toFixed(5);
@@ -368,6 +374,12 @@ for (let i = 0; i < 2; i++) {
   const estimate = () => {
     const seconds = Number($(`end${i}`).value) - Number($(`start${i}`).value),
       br = Number($(`rate${i}`).value);
+    if(clipLists[i].some(c=>c.storageHz)){
+      const start=Number($(`start${i}`).value)*22050,end=start+seconds*22050;
+      const frames=sources[i].segments.reduce((n,s,j)=>n+Math.max(0,Math.min(s.b,end)-Math.max(s.a,start))*rateOf(null,clipLists[i][j].storageHz||22050)/22050,0);
+      $(`estimate${i}`).textContent=`IMA ADPCM · ${seconds.toFixed(2)} s · about ${(frames/2048+2*Math.ceil(frames/2048)/1024).toFixed(1)} KiB. MP3 bitrate is inactive.`;
+      return;
+    }
     $(`estimate${i}`).textContent =
       `Section: ${Math.max(0, seconds).toFixed(2)} s • about ${((Math.max(0, seconds) * (br * 125 + (22050 / 576) * 4)) / 1024 + 8.5).toFixed(1)} KiB. Final size is checked before changing the bank.`;
   };
@@ -390,6 +402,10 @@ for (let i = 0; i < 2; i++) {
       chip.onclick=()=>{const range=sources[i]?.segments[index];if(!range)return;trimWaves[i].a=range.a;trimWaves[i].b=range.b;trimWaves[i].onChange(range.a,range.b);trimWaves[i].setCursor(range.a);trimWaves[i].canvas.focus();};
       chip.onkeydown=e=>{if(e.altKey&&['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();run(async()=>applyDraft(moveClip(clipLists[i],index,index+(e.key==='ArrowLeft'?-1:1))));}};strip.append(chip);
       const title=document.createElement('p');title.textContent=`⋮⋮ ${index+1}. ${clip.filename}`;title.draggable=true;title.setAttribute('aria-label',`Drag clip ${index+1} to rearrange`);row.append(title);
+      const hz=rateMenu(clip.storageHz,true),rateLabel=document.createElement("label");
+      rateLabel.textContent="Storage rate";hz.setAttribute("aria-label","Clip "+(index+1)+" storage rate");
+      hz.onchange=()=>{const next=cloneClips(clipLists[i]);next[index].storageHz=Number(hz.value);applyDraft(next,true,false);};
+      rateLabel.append(hz);row.append(rateLabel);
       for(const field of ['start','end','gainDb','fadeMs']){
         const label=document.createElement('label');label.textContent=({start:'Start (s)',end:'End (s)',gainDb:'Gain (dB)',fadeMs:'Fade in/out (ms)'})[field];
         const input=document.createElement('input');input.type='number';input.min=field==='gainDb'?-24:0;input.max=field==='gainDb'?12:field==='fadeMs'?100:clip.duration;input.step=field==='gainDb'?'.5':field==='fadeMs'?'1':'.001';input.value=clip[field];input.draggable=false;input.setAttribute('aria-label',`Clip ${index+1} ${field}`);
@@ -423,18 +439,18 @@ for (let i = 0; i < 2; i++) {
   trimWaves[i].timeline=true;trimWaves[i].canvas.setAttribute("aria-description","Drag to select audio. Backspace deletes the selection, S splits at the cursor, and Ctrl or Command Z undoes audio edits. Scroll to zoom; Alt-drag pans.");trimWaves[i].onCommand=command;
   for(const action of ['delete','keep','split','copy','cut','paste','undo','redo'])$(`draft-${action}${i}`).onclick=()=>command(action);
   $(`draft-clear${i}`).onclick=()=>run(async()=>applyDraft([]));
-  async function storedClip(){
-    let audio=await songAudio(i+1);
-    if(audio.rate!==22050){const ac=await context(),buffer=ac.createBuffer(1,audio.pcm.length,audio.rate);buffer.copyToChannel(audio.pcm,0);const offline=new OfflineAudioContext(1,Math.ceil(audio.pcm.length*22050/audio.rate),22050),node=offline.createBufferSource();node.buffer=buffer;node.connect(offline.destination);node.start();audio={pcm:(await offline.startRendering()).getChannelData(0).slice(),rate:22050};}
-    const source={...audio,name:inspect(image).songs[i].name,filename:inspect(image).songs[i].name,duration:audio.pcm.length/22050};
-    return {...source,start:0,end:source.duration,gainDb:0,fadeMs:0};
+  async function storedClips(){
+    const audio=await songAudio(i+1),name=inspect(image).songs[i].name;
+    return sourcePieces(audio,songChops(image,i+1)).map(({pcm,storageHz,wide,wideHz})=>({wide,wideHz,
+      pcm,storageHz:component(image,i+1).h[4]===1?storageHz:0,
+      name,filename:name,duration:pcm.length/22050,start:0,end:pcm.length/22050,gainDb:0,fadeMs:0}));
   }
-  $(`draft-stored${i}`).onclick=()=>run(async()=>{applyDraft([await storedClip()]);status('Stored song opened as a local audio draft.');});
+  $(`draft-stored${i}`).onclick=()=>run(async()=>{applyDraft(await storedClips());status('Stored song opened as a local audio draft.');});
   draftEditors[i]={controls:draftControls,command,canUndo:()=>history.undo.length,canRedo:()=>history.redo.length,reset:()=>{freshDraft=false;history.undo.length=history.redo.length=0;trimWaves[i].segments=[];}};
   async function chooseFiles(files){
     if(!files.length)return;const selected=[];
     for(const file of files){const source=await readAudio(file);selected.push({...source,start:0,end:source.duration,gainDb:0,fadeMs:3});}
-    const existing=sources[i]?clipLists[i]:!freshDraft&&image&&component(image,i+1)?[await storedClip()]:[];
+    const existing=sources[i]?clipLists[i]:!freshDraft&&image&&component(image,i+1)?await storedClips():[];
     applyDraft([...existing,...selected]);
     $(`file${i}`).value='';$(`append${i}`).value='';status('Files appended locally. Select, delete, split or reorder clips, then Apply to local Song '+(i+1)+'.');
   }
@@ -467,20 +483,30 @@ for (let i = 0; i < 2; i++) {
   $(`stored${i}`).onclick = () =>
     run(async () => {
       const { pcm, rate } = await songAudio(i + 1);
-      await play(pcm, rate);
+      const pieces=sourcePieces({pcm,rate},songChops(image,i+1));
+      const playback=pieces.map(p=>p.wide?convert(p.wide,p.wideHz,44100):convert(p.pcm,22050,44100));
+      const timeline=new Float32Array(playback.reduce((n,p)=>n+p.length,0));
+      let at=0;for(const p of playback){timeline.set(p,at);at+=p.length;}
+      await play(timeline,44100);
       status(`Playing stored Song ${i + 1}`);
     });
   $(`apply${i}`).onclick = () =>
     run(async () => {
       if (!image && i === 1) throw Error("Import Song 1 first");
-      let encoded = await encode(
+      let encoded,mergedLayout=null;
+      if(clipLists[i].some(c=>c.storageHz)){
+        const start=Math.round(Number($(`start${i}`).value)*22050);
+        ({encoded,layout:mergedLayout}=packClips(sectionPcm(),sources[i].segments,clipLists[i],start,sources[i].name));
+      }else{
+      encoded = await encode(
         sectionPcm(),
         Number($(`rate${i}`).value),
         sources[i].name,
         Boolean(sources[i].segments),
       );
-      let mergedLayout=null;
+      
       if(sources[i].segments?.length>1){const start=Math.round(Number($(`start${i}`).value)*22050),end=start+sectionPcm().length,chops=trimmedSegments(sources[i].segments,start,end);if(chops.length)mergedLayout=mergedChops(chops,songChops(encoded,1));}
+      }
       let next=image ? repack(image, encoded, i + 1) : encoded;
       if(mergedLayout)next=saveChops(next,i+1,mergedLayout);
       await updateBank(next);
@@ -499,6 +525,8 @@ for (let p = 0; p < 16; p++) {
   const cell = document.createElement("div");
   cell.className = "pad";
   cell.innerHTML = `<button id="pad${p}"><strong>${String(p + 1).padStart(2, "0")}</strong><span id="padname${p}">Empty</span></button><label class="pad-import">Choose hit<input id="padfile${p}" type="file" accept="audio/*"></label>`;
+  const hz=rateMenu(22050);hz.id="pad-rate"+p;hz.setAttribute("aria-label","Import rate for pad "+(p+1));
+  hz.style.width="100%";cell.append(hz);
   $("pads").append(cell);
   $(`padfile${p}`).onchange = () =>
     run(async () => {
@@ -510,7 +538,7 @@ for (let p = 0; p < 16; p++) {
     run(async () => {
       const pcm = pendingPads[p]?.pcm || (image && padAudio(image, p));
       if (!pcm) throw Error("Pad is empty");
-      await play(pcm);
+      await play(pcm,pendingPads[p]?22050:Math.round(encodedPad(image,p).rate*44100/65536));
       status(`Playing pad ${p + 1}`);
     });
 }
@@ -540,7 +568,7 @@ async function applyPendingKit() {
     for (let p = 0; p < last; p++)
       pcm.push(
         pendingPads[p]
-          ? normalize(pendingPads[p].pcm)
+          ? storedPad(pendingPads[p].pcm,Number($("pad-rate"+p).value),pendingPads[p].wide)
           : !kitReplaceAll && encodedPad(image, p)
             ? encodedPad(image, p)
             : new Int16Array(64),
@@ -571,7 +599,7 @@ $("open").onchange = () =>
     const file = $("open").files[0];
     if (!file || file.size > 2 * 1024 * 1024)
       throw Error(
-        "Choose a PIGEON .kob bank or .pigeon session smaller than 2 MiB",
+        "Choose a CROW .kob bank or .pigeon session smaller than 2 MiB",
       );
     if (file.name.toLowerCase().endsWith(".pigeon")) {
       const a = JSON.parse(await file.text()),
@@ -681,7 +709,7 @@ $("connect").onclick = () =>
     const info = await device.ask(1);
     $("firmware-version").textContent =
       "Installed: " + String.fromCharCode(...info.slice(0, info.indexOf(0)));
-    status("PIGEON connected. Stop playback before reading or sending.");
+    status("CROW connected. Stop playback before reading or sending.");
   });
 $("input").onchange = $("output").onchange = attach;
 $("read").onclick = () =>
@@ -867,7 +895,7 @@ editors = createEditors({
 const updatePanel = document.createElement("section");
 updatePanel.className = "kit";
 updatePanel.innerHTML =
-  '<h2>Firmware update</h2><p id="firmware-version">Connect the FM1 to read its firmware version.</p><label>Choose PIGEON firmware<input id="firmware-file" type="file" accept=".fwsc"></label><p id="firmware-package">Choose a local .fwsc package. The GUI does not download firmware.</p><button id="firmware-install" data-device>Back up and install firmware</button><p>Installing reboots the FM1. Keep USB connected throughout. A full recovery session is saved first. Charge the FM1 fully, use a direct USB cable without a hub, and keep the computer awake. Unsupported source firmware is blocked before the update starts.</p><p><a href="https://theshrimpblimp.com/pigeon/guide/PIGEON_RECOVERY.md" target="_blank" rel="noopener noreferrer">Interrupted-update recovery and first-install limits</a></p><p>Successful browser installs report an anonymous completion event to the PIGEON counter; no device identity or sample data is sent.</p>';
+  '<h2>Firmware update</h2><p id="firmware-version">Connect the FM1 to read its firmware version.</p><label>Choose CROW firmware<input id="firmware-file" type="file" accept=".fwsc"></label><p id="firmware-package">Choose a local .fwsc package. The GUI does not download firmware.</p><button id="firmware-install" data-device>Back up and install firmware</button><p>Installing reboots the FM1. Keep USB connected throughout. A full recovery session is saved first. Charge the FM1 fully, use a direct USB cable without a hub, and keep the computer awake. Unsupported source firmware is blocked before the update starts.</p><p><a href="https://theshrimpblimp.com/pigeon/guide/CROW_RECOVERY.md" target="_blank" rel="noopener noreferrer">Interrupted-update recovery and first-install limits</a></p><p>Successful browser installs report an anonymous completion event to the CROW counter; no device identity or sample data is sent.</p>';
 document.querySelector(".status-box").before(updatePanel);
 let firmwarePackage = null;
 $("firmware-file").onchange = () =>
@@ -875,7 +903,7 @@ $("firmware-file").onchange = () =>
     firmwarePackage = null;
     const file = $("firmware-file").files[0];
     if (!file || file.size > 2 * 1024 * 1024)
-      throw Error("Choose a PIGEON .fwsc package under 2 MiB");
+      throw Error("Choose a CROW .fwsc package under 2 MiB");
     const bytes = new Uint8Array(await file.arrayBuffer()),
       pkg = new Package(bytes);
     if (
@@ -883,10 +911,10 @@ $("firmware-file").onchange = () =>
       !new TextDecoder().decode(pkg.dec).includes("FELUCCA-LOADER-1") ||
       !new TextDecoder()
         .decode(pkg.dec.subarray(pkg.appOff, pkg.appOff + pkg.app.size))
-        .toUpperCase().includes("PIGEON")
+        .toUpperCase().includes("CROW")
     )
       throw Error(
-        "Package is not PIGEON firmware with the supported update loader",
+        "Package is not CROW firmware with the supported update loader",
       );
     firmwarePackage = { bytes, product: pkg.product, release: await sha256hex(bytes) };
     $("firmware-package").textContent =
@@ -964,7 +992,7 @@ if(emulatorLink){
   archive=session;await store('session',session);
   sources.fill(null);pendingPads.fill(null);kitReplaceAll=false;render();
   await finishBank(emulatorLink[1]);history.replaceState(null,'',location.pathname+location.search);
-  status(session?'Emulator session ready: current sequence, saved A–D patterns, settings, and samples. Connect your FM1, then use Restore session to FM1. This replaces its projects, settings, and sample bank.':'Emulator bank ready, including chop settings. Connect your FM1, then press Send bank to FM1. This replaces its sample bank.');
+  status(session?'Emulator session ready: current sequence, saved patterns, settings, and samples. Connect your FM1, then use Restore session to FM1. This replaces its projects, settings, and sample bank.':'Emulator bank ready, including chop settings. Connect your FM1, then press Send bank to FM1. This replaces its sample bank.');
  }catch(e){status(`Emulator bank could not be opened: ${e.message}`,true);}
 }
 chopLibrary=mountChopLibrary({bank:()=>image,load,store,run,play,download,encode,songAudio,setBank:updateBank,stop:()=>playing?.stop(),

@@ -30,9 +30,9 @@ export function validateArchive(a) {
     a.format !== "pigeon-archive" ||
     a.version !== 1 ||
     !Array.isArray(a.objects) ||
-    a.objects.length !== 10
+    ![10,14].includes(a.objects.length)
   )
-    throw Error("Not a complete PIGEON archive");
+    throw Error("Not a complete CROW archive");
   const bank = unb64(a.bank);
   inspect(bank);
   if (bkCrc(bank) !== a.bank_crc) throw Error("Sample bank checksum mismatch");
@@ -73,11 +73,11 @@ export class Device {
       a.length !== 10 ||
       a[0] !== 75 ||
       ![2, 3].includes(a[1]) ||
-      ![0x67000,0x7D000,0x7E000].includes(a[2] | (a[3]<<7) | (a[4]<<14)) ||
+      ![0x67000,0x76000,0x7D000,0x7E000].includes(a[2] | (a[3]<<7) | (a[4]<<14)) ||
       !same(a.slice(5, 8), u21(HEAD)) ||
       a[9] !== 3
     )
-      throw Error("Connected firmware does not support PIGEON sample banks");
+      throw Error("Connected firmware does not support CROW sample banks");
     this.capacity=a[2] | (a[3]<<7) | (a[4]<<14);
     return a;
   }
@@ -99,7 +99,7 @@ export class Device {
       v = new DataView(header.buffer),
       used = v.getUint32(8, true);
     if (v.getUint32(0, true) !== 0x32424f4b || used < HEAD || used > this.capacity)
-      throw Error("Device has no valid PIGEON bank");
+      throw Error("Device has no valid CROW bank");
     const chunks = [];
     for (let off = 0; off < used; off += 256) {
       chunks.push(await read(off, Math.min(256, used - off)));
@@ -118,7 +118,14 @@ export class Device {
       cap = await this.negotiate();
     if(image.length>=info.used+4096){
       const v=new DataView(image.buffer,image.byteOffset,image.byteLength),modern=[256,1024].some(off=>v.getUint32(info.used+off,true)===0x324f4b46);
-      if(modern){let features;try{features=await this.ask(98,[],1500);}catch{throw Error("This bank uses v0.5 chop settings. Install PIGEON v0.5 before sending it; nothing was written.");}if(!same(features,[75,5,63]))throw Error("Connected firmware cannot read v0.5 chop settings. Nothing was written.");}
+      const variable=[256,1024].some(off=>v.getUint32(info.used+off,true)===0x324f4b46 &&
+        Array.from({length:Math.min(32,v.getUint32(info.used+off+12,true))},(_,j)=>v.getUint32(info.used+off+24+j*16,true)>>>28).some(Boolean));
+      if(variable){
+        const rev=[256,1024].some(off=>v.getUint32(info.used+off,true)===0x324f4b46 &&
+          Array.from({length:Math.min(32,v.getUint32(info.used+off+12,true))},(_,j)=>v.getUint32(info.used+off+24+j*16,true)>>>28).includes(5))?7:6;
+        if(!same(await this.ask(98,[rev],1500),[75,rev,63]))throw Error(`Mixed-rate chops require CROW 0.${rev}.0 or newer. Nothing written.`);
+      }
+      if(modern){let features;try{features=await this.ask(98,[],1500);}catch{throw Error("This bank uses v0.5 chop settings. Install CROW v0.5 before sending it; nothing was written.");}if(!same(features,[75,5,63]))throw Error("Connected firmware cannot read v0.5 chop settings. Nothing was written.");}
     }
     if (info.version === 3 && cap[1] !== 3)
       throw Error("Firmware does not support two songs");
@@ -181,7 +188,7 @@ export class Device {
       }
       if (bkCrc(bytes) !== o.crc) throw Error("Device changed during backup");
       objects.push({ ...o, data: b64(bytes) });
-      this.progress("Reading projects", objects.length, 10);
+      this.progress("Reading projects", objects.length, manifest.length-3);
     }
     const image = await this.readBank(),
       a = {
@@ -197,6 +204,11 @@ export class Device {
   }
   async restore(a) {
     const { bank, objects } = validateArchive(a); // All checks happen before contacting the device.
+    if(objects.length===14){
+      const manifest=bkManifest(await this.ask(65));
+      if(manifest.length!==17)throw Error("Eight-pattern archives require CROW 0.5.0.");
+      if(inspect(bank).used>SIZE && objects.slice(10).some(o=>o.size))throw Error("Large sample bank overlaps patterns 5–8.");
+    }
     await this.writeBank(bank);
     for (const o of [...objects.slice(2), objects[1], objects[0]]) {
       const put = async (args) => {
@@ -218,7 +230,7 @@ export class Device {
         await put([3, o.id]).catch(() => {});
         throw e;
       }
-      this.progress("Restoring projects", o.id + 1, 10);
+      this.progress("Restoring projects", o.id + 1, objects.length);
     }
     const after = await this.capture(),
       validated = validateArchive(after);

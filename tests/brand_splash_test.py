@@ -6,9 +6,9 @@ root=Path(__file__).resolve().parents[1]
 with Image.open(root/'assets/branding/splash.png') as im:
     photo=ImageOps.exif_transpose(im).convert('RGB')
     photo.thumbnail((240,240),Image.Resampling.LANCZOS)
-    image=photo.quantize(colors=256,method=Image.Quantize.MEDIANCUT)
+    image=photo.quantize(colors=2,method=Image.Quantize.MEDIANCUT)
 palette=image.getpalette()
-colors=[((palette[i]>>3)<<11)|((palette[i+1]>>2)<<5)|(palette[i+2]>>3) for i in range(0,768,3)]
+colors=[((palette[i]>>3)<<11)|((palette[i+1]>>2)<<5)|(palette[i+2]>>3) for i in range(0,len(palette),3)]
 expected=b''.join(colors[i].to_bytes(2,'big') for i in image.tobytes())
 with tempfile.TemporaryDirectory() as tmp:
     source=Path(tmp)/'decode.c';exe=Path(tmp)/'decode'

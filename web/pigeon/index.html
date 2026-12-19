@@ -3,8 +3,8 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <meta name="theme-color" content="#b9ef77" />
-    <title>PIGEON 0.5 · Sample loader</title>
+    <meta name="theme-color" content="#b177ef" />
+    <title>CROW 1.0.0rv2 · Sample loader</title>
     <link rel="manifest" href="manifest.webmanifest" />
     <link rel="stylesheet" href="style.css" />
   <link rel="stylesheet" href="../../footer.css"><script type="module" src="../../footer.js"></script><link rel="icon" type="image/png" sizes="192x192" href="https://theshrimpblimp.com/home/face-icon.png">
@@ -12,7 +12,7 @@
 <link rel="stylesheet" href="../../header.css">
 </head>
   <body>
-    <header class="pigeon-header"><a class="pigeon-brand" href="https://theshrimpblimp.com/" target="_top">theshrimpblimp<span>PIGEON / FM1 SAMPLER FIRMWARE</span></a><nav aria-label="Main"><a href="../../">PIGEON home</a><a href="../../webapp/emu/">Emulator</a><a href="../../webapp/pigeon/" aria-current="page">Sample loader</a><a href="../../#install">Install</a><a href="https://theshrimpblimp.com/blog/">Captain’s Log</a><a href="https://github.com/TheShrimpBlimp/pigeon">Source ↗</a></nav></header><div class="pigeon-header-status"><div class="badges">
+    <header class="pigeon-header"><a class="pigeon-brand" href="https://theshrimpblimp.com/" target="_top">theshrimpblimp<span>CROW / FM1 SAMPLER FIRMWARE</span></a><nav aria-label="Main"><a href="../../">CROW home</a><a href="../../webapp/emu/">Emulator</a><a href="../../webapp/pigeon/" aria-current="page">Sample loader</a><a href="../../#install">Install</a><a href="https://theshrimpblimp.com/blog/">Captain’s Log</a><a href="https://github.com/TheShrimpBlimp/pigeon">Source ↗</a></nav></header><div class="pigeon-header-status"><div class="badges">
         <span id="offline">Preparing offline cache…</span
         ><span id="connection">Device disconnected</span>
       </div></div>
@@ -20,7 +20,7 @@
 
       <section class="intro">
         <div>
-          <p class="eyebrow">PIGEON 0.5 CANDIDATE / M-VAVE FM1</p>
+          <p class="eyebrow">CROW 1.0.0rv2 / M-VAVE FM1</p>
           <h1>Sample loader</h1>
           <p>
             Manage two song slots and a 16-pad drum kit. Each song slot can combine multiple audio files.<br />Import audio,
@@ -42,7 +42,7 @@
           ><button id="connect">Connect FM1</button>
         </div>
       </section>
-      <p>Bank (.kob): samples and chop settings. Session (.pigeon): bank, current sequence, saved A–D patterns and settings. Send bank transfers samples; Restore session transfers the complete session.</p>
+      <p>Bank (.kob): samples and chop settings. Session (.pigeon): bank, current sequence, saved patterns and settings. Send bank transfers samples; Restore session transfers the complete session.</p>
       <section class="toolbar"><button id="undo" disabled>Undo</button><button id="redo" disabled>Redo</button>
         <label class="button secondary"
           >Open bank or session<input
@@ -76,12 +76,12 @@
         </div>
         <progress
           id="capacity"
-          max="512000"
+          max="479232"
           value="0"
           aria-label="Sample storage usage"
         ></progress>
         <p>
-          Up to 500 KiB shared between both songs and the kit. Connected capacity is checked before transfer. Replacing one component
+          Up to 468 KiB shared between both songs and the kit. Connected capacity is checked before transfer. Replacing one component
           preserves the others.
         </p>
       </section>
@@ -141,22 +141,20 @@
         </p>
         <p>
           Supported imports include WAV and MP3, plus formats your browser can
-          decode. Songs become indexed mono MP3 at 22.05 kHz; drums become IMA
-          ADPCM. Normalization follows the command-line tool. No audio or
+          decode. Choose mono MP3 at 22.05 kHz or IMA ADPCM up to 33.075 kHz for clips. Drums use IMA ADPCM. Normalization follows the command-line tool. No audio or
           session data is sent to a server.
         </p>
         <p>
-          This tool manages sample banks and sessions; it does not flash
-          firmware. <a href="vendor/README.md">Encoder source and licenses</a>.
+          Back up your session before a firmware update. <a href="vendor/README.md">Encoder source and licenses</a>.
         </p>
       </details>
     </main>
-    <footer class="pigeon-footer"><div class="footer-actions"><a class="footer-action" href="https://buymeacoffee.com/theshrimpb1" target="_blank" rel="noopener noreferrer">Buy me a coffee ↗</a><button class="footer-action footer-font" id="font-nerds" type="button">for font nerds</button></div><div class="footer-info"><div><p class="footer-title">PIGEON — sampler firmware for M-VAVE FM1.</p><p>Created and directed by theshrimpblimp. Free and open source.</p><p>Built on <a href="https://github.com/hugelton/Felucca">Felucca</a> by <a href="https://github.com/kurogedelic">Leo Kuroshita (@kurogedelic)</a>, Hügelton Instruments, and contributors.</p></div><div><p>AI was used for menial coding. All assets, direction, conceptualization, and thought are human.</p><p>Logo by Dendy0097 · Font by Disastrid: <a href="https://github.com/disastrid/LittleCharacter">Little Character</a>.</p><p><a href="../../">PIGEON home</a> · <a href="../../webapp/pigeon/">Sample loader</a> · <a href="../../webapp/emu/">Emulator</a> · <a href="../../firmware/LICENSING.md">Licences</a></p></div></div><details class="project-credits"><summary>Credits and open-source licences</summary>
-<p>PIGEON is created and directed by theshrimpblimp, and is free and open source under GPL-3.0-only.</p>
-<p>Built on <a href="https://github.com/hugelton/Felucca" target="_blank" rel="noopener noreferrer">Felucca</a> by <a href="https://github.com/kurogedelic" target="_blank" rel="noopener noreferrer">Leo Kuroshita (@kurogedelic)</a> and <a href="https://hugelton.com" target="_blank" rel="noopener noreferrer">Hügelton Instruments</a>. Its platform, sampler foundation, USB transport, package format, and update loader make PIGEON possible.</p>
-<p>Installer compatibility safeguards, recovery boot stub, and commit-last update design adapted from <a href="https://github.com/Quixotic7/ChoralRootFM1" target="_blank" rel="noopener noreferrer">ChoralRoot FM-1</a> by Quixotic7 and the ChoralRoot FM-1 contributors (GPL-3.0-only). PIGEON adapts the recovery layout to preserve its sample storage.</p>
+    <footer class="pigeon-footer"><div class="footer-actions"><a class="footer-action" href="https://buymeacoffee.com/theshrimpb1" target="_blank" rel="noopener noreferrer">Buy me a coffee ↗</a><button class="footer-action footer-font" id="font-nerds" type="button">for font nerds</button></div><div class="footer-info"><div><p class="footer-title">CROW — sampler firmware for M-VAVE FM1.</p><p>Created and directed by theshrimpblimp. Free and open source.</p><p>Built on <a href="https://github.com/hugelton/Felucca">Felucca</a> by <a href="https://github.com/kurogedelic">Leo Kuroshita (@kurogedelic)</a>, Hügelton Instruments, and contributors.</p></div><div><p>AI was used for menial coding. All assets, direction, conceptualization, and thought are human.</p><p>Logo by Dendy0097 · Font by Disastrid: <a href="https://github.com/disastrid/LittleCharacter">Little Character</a>.</p><p><a href="../../">CROW home</a> · <a href="../../webapp/pigeon/">Sample loader</a> · <a href="../../webapp/emu/">Emulator</a> · <a href="../../firmware/LICENSING.md">Licences</a></p></div></div><details class="project-credits"><summary>Credits and open-source licences</summary>
+<p>CROW is a GPL-3.0-only fork of the original firmware by TheShrimpBlimp. Logo by Dendy0097.</p>
+<p>Built on <a href="https://github.com/hugelton/Felucca" target="_blank" rel="noopener noreferrer">Felucca</a> by <a href="https://github.com/kurogedelic" target="_blank" rel="noopener noreferrer">Leo Kuroshita (@kurogedelic)</a> and <a href="https://hugelton.com" target="_blank" rel="noopener noreferrer">Hügelton Instruments</a>. Its platform, sampler foundation, USB transport, package format, and update loader make CROW possible.</p>
+<p>Installer compatibility safeguards, recovery boot stub, and commit-last update design adapted from <a href="https://github.com/Quixotic7/ChoralRootFM1" target="_blank" rel="noopener noreferrer">ChoralRoot FM-1</a> by Quixotic7 and the ChoralRoot FM-1 contributors (GPL-3.0-only). CROW adapts the recovery layout to preserve its sample storage.</p>
 <p>Logo by Dendy0097 · Font by Disastrid: <a href="https://github.com/disastrid/LittleCharacter" target="_blank" rel="noopener noreferrer">Little Character</a> (SIL OFL 1.1). MP3 decoding: libmad (GPL-2.0-or-later); browser MP3 encoding: lamejs/LAME (LGPL-3.0). Firmware packages include three JieLi AC79 SDK files (Apache-2.0).</p>
-<p>M-VAVE and FM-1 are trademarks of their respective owners. PIGEON is an independent project.</p></details><dialog id="font-story" aria-label="For font nerds"><p>Dig the font? I do, and it has a very cool story behind it. Interested? Listen to it <a href="https://www.hyperfixedpod.com/listen/hyperfixed/little-by-little" target="_blank" rel="noopener noreferrer">here</a>. I'm not affiliated with that podcast I just really like it.</p><form method="dialog"><button type="submit">Close</button></form></dialog></footer>
+<p>M-VAVE and FM-1 are trademarks of their respective owners. CROW is an independent project.</p></details><dialog id="font-story" aria-label="For font nerds"><p>Dig the font? I do, and it has a very cool story behind it. Interested? Listen to it <a href="https://www.hyperfixedpod.com/listen/hyperfixed/little-by-little" target="_blank" rel="noopener noreferrer">here</a>. I'm not affiliated with that podcast I just really like it.</p><form method="dialog"><button type="submit">Close</button></form></dialog></footer>
     <script type="module" src="app.js?v=34"></script>
   </body>
 </html>

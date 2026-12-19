@@ -433,6 +433,9 @@ typedef struct {
     uint8_t mch[NTRK]; /* per-track channels, encoded as upstream 1.6 */
 } song_t;
 #define ROUTE_SEL 1
+#define ROUTE_SYNC 6
+#define ROUTE_SYNC_KEY 7
+#define CROW_EXTERNAL (song.g[G_ROUTE]==ROUTE_SYNC || song.g[G_ROUTE]==ROUTE_SYNC_KEY)
 #define ROUTE_TRACK 5                /* G_ROUTE: TRACK, each track on its own channel (song.mch) */
 #define MCH_OMNI 16u
 #define MCH_OFF 17u

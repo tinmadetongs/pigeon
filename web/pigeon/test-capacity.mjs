@@ -14,3 +14,6 @@ const grown=new Device(async()=>[75,3,...wire(0x7E000),...wire(4096),0,3]);await
 const tail=buildBank([{name:'new-tail',pcm:new Float32Array(1005000)},null]);assert(tail.length>0x7D000);
 const smallerCalls=[],previous=new Device(async([cmd])=>{smallerCalls.push(cmd);return [75,3,...wire(0x7D000),...wire(4096),0,3];});
 await assert.rejects(previous.writeBank(tail),/supports 496 KiB/);assert.deepEqual(smallerCalls,[90]);
+const crowCalls=[],crow=new Device(async([cmd])=>{crowCalls.push(cmd);return [75,3,...wire(0x76000),...wire(4096),0,3]});
+await assert.rejects(crow.writeBank(tail),/supports 468 KiB/);assert.deepEqual(crowCalls,[90]);
+console.log("CROW 0.5.0 oversized restore blocked before erase");

@@ -1,0 +1,14 @@
+../upload/FM-1.fwsc: OK
+recovery install completes                               ok
+each flash operation boots only a committed body or rescues ok
+first write invalidates marker; commit page is last      ok
+first stub install has only its 16-operation window      ok
+OCT- requests stored loader                              ok
+  audited 1599 flash operations; 16 unprotected; 3 snapshots
+resume power-cut snapshot preserves all flash data       ok
+resume power-cut snapshot preserves all flash data       ok
+resume power-cut snapshot preserves all flash data       ok
+V16 board header unchanged                               ok
+complete CROW code loaded                                ok
+app tail and commit match                                ok
+repeat installation causes no erases                     ok

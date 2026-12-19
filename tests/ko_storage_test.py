@@ -42,7 +42,7 @@ for name,image in [('minute-mp3.kob',mp3),('minute-ima.kob',ima)]:
 assert sum(size for _,size in bank.EXTENTS)==bank.SIZE
 for base,size in bank.EXTENTS:
     assert not (base<0xA0000 and base+size>0x97000)
-    assert (base>=0x78000 and base+size<=0xFC000) or (base==0x60000 and base+size==0x76000) or (base==0x5F000 and base+size==0x60000)
+    assert (base>=0x78000 and base+size<=0xFC000) or (base==0x60000 and base+size==0x6F000) or (base==0x5F000 and base+size==0x60000)
     assert not (base<0x78000 and base+size>0x76000), "boot marker sectors overlap the bank"
 second_song=out/'second-song.wav';wav(second_song,8*22050,freq=880)
 dual=bank.combine(mp3,bank.build(second_song,(),bitrate=32))

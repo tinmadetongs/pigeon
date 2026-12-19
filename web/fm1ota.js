@@ -84,6 +84,7 @@ export function classifyFirmware(identity, info) {
   if (num >= 1 && num < 100) return { verdict: "allow", kind: "stock", name: `the official M-VAVE firmware (${identity})` };
   if (num === 0) return { verdict: "refuse", kind: "sloop", name: "Sloop's rescue mode (FM-1_000)" };
   if (num < 900) return { verdict: "refuse", kind: "unknown", name: `an unknown firmware (${identity})` };
+  if (/^crow\b/i.test(v)) return { verdict: "allow", kind: "crow", name: v };
   if (/^pigeon\b/i.test(v)) return { verdict: "allow", kind: "pigeon", name: v };
   if (/^choralroot\b/i.test(v)) return { verdict: "allow", kind: "choralroot", name: v };
   if (/^melodee\b/i.test(v)) return { verdict: "allow", kind: "melodee", name: `Melodee (${v.slice(8)})` };
@@ -100,7 +101,7 @@ export function refusalText(name) {
     `Use TransitFM1 as the intermediate firmware: https://quixotic7.github.io/TransitFM1/ . Follow its supported-source instructions; if your firmware is refused, use its documented alternative path before installing PIGEON. ` +
     `If an FM-1 is already dark (black screen, a "WL82 UBOOT1.00" USB disk): ${RECOVERY_URL}`;
 }
-export const REFUSE_REASON = "ChoralRoot reports failed installs over Sloop and old Felucca betas. This firmware is not recognized as a supported PIGEON update source.";
+export const REFUSE_REASON = "ChoralRoot reports failed installs over Sloop and old Felucca betas. This firmware is not recognized as a supported CROW update source.";
 
 // one MIDI in/out pair with a SysEx queue
 class Link {
@@ -156,7 +157,7 @@ export class Updater {
     const outs = [...this.access.outputs.values()];
     for (const input of pair ? [this.access.inputs.get(pair.input)] : this.access.inputs.values()) {
       if (!input || input.state === "disconnected") continue;
-      if (!pair && !/fm-1|felucca|pigeon|ota|composite|sinco|usb-midi/i.test(input.name || "")) continue;   // never probe other gear
+      if (!pair && !/fm-1|felucca|pigeon|crow|ota|composite|sinco|usb-midi/i.test(input.name || "")) continue;   // never probe other gear
       const output = outs.find((o) => (pair ? o.id === pair.output : o.name === input.name) && o.state !== "disconnected");
       if (!output) continue;
       try { await input.open(); await output.open(); } catch (_) { continue; }

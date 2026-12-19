@@ -1,0 +1,14 @@
+Decoded loader 12.5 kHz amplitude 0.37024907821162123
+Mixed clip lengths, storage, slicing, bus 6, pads, old-device guard and preview duration passed
+ui: rate capability                                                            ok
+ui: loader bank upload                                                         ok
+ui: loader mixed song metadata                                                 ok
+ui: loader drum ratios                                                         ok
+chop 1 advanced 257 frames in 1024 output frames
+ui: native voice speed                                                         ok
+chop 2 advanced 385 frames in 1024 output frames
+ui: native voice speed                                                         ok
+chop 3 advanced 513 frames in 1024 output frames
+ui: native voice speed                                                         ok
+chop 4 advanced 769 frames in 1024 output frames
+ui: native voice speed                                                         ok

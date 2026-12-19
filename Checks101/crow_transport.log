@@ -1,0 +1,49 @@
+ui: local keys 0 and 1 sound chromatic                                         ok
+part 0 step0 count 2 notes 0/1 held 4/2
+ui: separate lengths for chord releases                                        ok
+ui: replay sustains only the long note                                         ok
+ui: long note ends                                                             ok
+ui: 27 local keys follow group width                                           ok
+ui: 27 local keys follow group width                                           ok
+ui: 27 local keys follow group width                                           ok
+ui: stop closes held notes                                                     ok
+ui: disarm commits across pattern boundary                                     ok
+ui: one shot stays a trigger                                                   ok
+ui: grid writes black and white keys in pitch order                            ok
+ui: local keys 0 and 1 sound chromatic                                         ok
+part 2 step0 count 2 notes 0/1 held 4/2
+ui: separate lengths for chord releases                                        ok
+ui: replay sustains only the long note                                         ok
+ui: long note ends                                                             ok
+ui: 27 local keys follow group width                                           ok
+ui: 27 local keys follow group width                                           ok
+ui: 27 local keys follow group width                                           ok
+ui: stop closes held notes                                                     ok
+ui: disarm commits across pattern boundary                                     ok
+ui: one shot stays a trigger                                                   ok
+ui: grid writes black and white keys in pitch order                            ok
+ui: both songs enabled independently                                           ok
+ui: widths survive metadata reload                                             ok
+ui: sync survives project pack                                                 ok
+ui: local play ignored                                                         ok
+ui: sync filters channel input                                                 ok
+ui: pulse alone stays stopped                                                  ok
+ui: sync forces clocked steps                                                  ok
+ui: start captured and local stop ignored                                      ok
+ui: other source isolated                                                      ok
+ui: external pulses advance transport                                          ok
+ui: external stop                                                              ok
+ui: continue                                                                   ok
+ui: lost clock stops                                                           ok
+ui: local play ignored                                                         ok
+ui: sync filters channel input                                                 ok
+ui: pulse alone stays stopped                                                  ok
+ui: sync forces clocked steps                                                  ok
+ui: start captured and local stop ignored                                      ok
+ui: other source isolated                                                      ok
+ui: external pulses advance transport                                          ok
+ui: external stop                                                              ok
+ui: continue                                                                   ok
+ui: lost clock stops                                                           ok
+ui: track restores local transport                                             ok
+Transport errors 0

@@ -1,0 +1,61 @@
+ui: source recording saved                                                     ok
+ui: source recording saved                                                     ok
+ui: set four chops                                                             ok
+ui: ARP SEL opens bus mix                                                      ok
+ui: ENV opens routing                                                          ok
+ui: assign chop via K2                                                         ok
+ui: assign chop via K2                                                         ok
+ui: assign chop via K2                                                         ok
+ui: return to direct                                                           ok
+ui: FX opens sends                                                             ok
+ui: set four chops                                                             ok
+ui: ARP SEL opens bus mix                                                      ok
+ui: ENV opens routing                                                          ok
+ui: assign chop via K2                                                         ok
+ui: assign chop via K2                                                         ok
+ui: assign chop via K2                                                         ok
+ui: return to direct                                                           ok
+ui: FX opens sends                                                             ok
+ui: focus level pan and mute                                                   ok
+ui: delay and chorus sends only                                                ok
+ui: LCD labels fit                                                             ok
+ui: bus settings committed                                                     ok
+ui: routing and bus mix reload                                                 ok
+ui: routing and bus mix reload                                                 ok
+ui: live mute without triggering any voice                                     ok
+ui: live mute without triggering any voice                                     ok
+ui: live mute without triggering any voice                                     ok
+ui: live mute without triggering any voice                                     ok
+ui: live mute without triggering any voice                                     ok
+ui: live mute without triggering any voice                                     ok
+Bus mask 63 active voices 6
+ui: six simultaneous real song sums                                            ok
+ui: left only isolated bus                                                     ok
+ui: right only isolated bus                                                    ok
+ui: zero fader silences isolated bus                                           ok
+ui: left only isolated bus                                                     ok
+ui: right only isolated bus                                                    ok
+ui: zero fader silences isolated bus                                           ok
+ui: left only isolated bus                                                     ok
+ui: right only isolated bus                                                    ok
+ui: zero fader silences isolated bus                                           ok
+ui: left only isolated bus                                                     ok
+ui: right only isolated bus                                                    ok
+ui: zero fader silences isolated bus                                           ok
+ui: left only isolated bus                                                     ok
+ui: right only isolated bus                                                    ok
+ui: zero fader silences isolated bus                                           ok
+ui: left only isolated bus                                                     ok
+ui: right only isolated bus                                                    ok
+ui: zero fader silences isolated bus                                           ok
+ui: all muted, six voices keep advancing                                       ok
+ui: unmute sustained notes                                                     ok
+ui: direct unaffected by six mutes                                             ok
+ui: second song also routes to bus 1                                           ok
+ui: two sources share one live bus                                             ok
+ui: identical takes sum on the same bus                                        ok
+ui: source mute isolates only its contribution                                 ok
+ui: both source mutes silence bus                                              ok
+ui: sequencer accessible from bus mixer                                        ok
+ui: exact independent post-fader sends                                         ok
+Bus test errors 0

@@ -1,11 +1,11 @@
 {
-  "name": "PIGEON FM1 Sampler",
-  "short_name": "PIGEON",
+  "name": "CROW FM1 Sampler",
+  "short_name": "CROW",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#131710",
-  "theme_color": "#b9ef77",
+  "background_color": "#131017",
+  "theme_color": "#b177ef",
   "icons": [
     {
       "src": "icon.svg",

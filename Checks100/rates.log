@@ -1,0 +1,29 @@
+ui: available seconds                                                          ok
+ui: capture sample count                                                       ok
+ui: audition duration                                                          ok
+ui: available seconds                                                          ok
+ui: capture sample count                                                       ok
+ui: audition duration                                                          ok
+ui: available seconds                                                          ok
+ui: capture sample count                                                       ok
+ui: audition duration                                                          ok
+ui: full lower-rate take stops at capacity                                     ok
+ui: upper pattern sectors preserved                                            ok
+ui: one second recording limit                                                 ok
+ui: out-of-band Nyquist attenuation                                            ok
+ui: full lower-rate take stops at capacity                                     ok
+ui: upper pattern sectors preserved                                            ok
+ui: one second recording limit                                                 ok
+ui: out-of-band Nyquist attenuation                                            ok
+ui: whole 11k take                                                             ok
+ui: 16k insert                                                                 ok
+ui: mixed ranges native length                                                 ok
+ui: stock insert                                                               ok
+ui: mixed join refused                                                         ok
+ui: split and duplicate inherit                                                ok
+ui: mixed rates persist                                                        ok
+ui: mixed pad copy                                                             ok
+ui: mixed song copy                                                            ok
+ui: song 2 retains rates and deduplicates                                      ok
+ui: direct drum take                                                           ok
+Rate errors 0

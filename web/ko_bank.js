@@ -1,13 +1,13 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * Pure local bank preview. No MIDI access or upload occurs here. */
 (function(root) {
-  const SIZE=0x7E000, HEAD=4096, HEADER=668;
+  const SIZE=0x76000, HEAD=4096, HEADER=668;
   function crc(b) { let c=0xffffffff; for(const x of b) { c^=x; for(let i=0;i<8;i++) c=(c>>>1)^((c&1)?0xedb88320:0); } return (c^0xffffffff)>>>0; }
   function inspect(bytes) {
     const b=new Uint8Array(bytes), v=new DataView(b.buffer,b.byteOffset,b.byteLength);
     if(b.length<HEAD) throw Error('Truncated bank');
     const u=(o)=>v.getUint32(o,true), used=u(8), version=u(4);
-    if(u(0)!==0x32424f4b || ![2,3].includes(version) || used<HEAD || used>SIZE || ![used,used+4096].includes(b.length) || crc(b.subarray(HEAD,used))!==u(12)) throw Error('Invalid bank length or CRC');
+    if(u(0)!==0x32424f4b || ![2,3].includes(version) || used<HEAD || used>0x7E000 || ![used,used+4096].includes(b.length) || crc(b.subarray(HEAD,used))!==u(12)) throw Error('Invalid bank length or CRC');
     function song(off) {
       const f=Array.from({length:20},(_,i)=>u(off+4*i));
       if(f[0]!==0x32424f4b || crc(b.subarray(off,off+HEADER-4))!==u(off+HEADER-4) || f[2]!==used || f[3]!==u(12) || ![1,2].includes(f[4]) || f[5]<4000 || f[5]>44100 || !f[6] || f[6]>8000000 || f[11]>16 || f[16]<1 || f[16]>32 || f[15]<1 || f[15]>4096 || !(HEAD<=f[9] && f[9]+f[10]<=used && HEAD<=f[7] && f[7]<f[7]+f[8] && f[7]+f[8]<=f[14] && f[14]+f[15]*2<=used) || (f[10] && f[7]<f[9]+f[10] && f[9]<f[14]+f[15]*2)) throw Error('Invalid song descriptor');
@@ -29,7 +29,22 @@
         if(u(p)>f[10] || !n || n>2*(f[10]-u(p)) || u(p+8)>end || end>=n || !rate || rate>65536 || v.getInt16(p+20,true)!==(60+i)*16 || b[p+24]>88 || b[p+25]!==60+i || b[p+26]!==60+i || b[p+27]) throw Error('Invalid drum zone');
       }
       const name=Array.from(b.subarray(off+656,off+664)).map(c=>c>=32 && c<=126 ? String.fromCharCode(c):c===0?'':'?').join('') || 'UNTITLED';
-      return {name,seconds:f[6]/f[5],codec:f[4]===2?'MP3':'ADPCM',bytes:f[8]+f[15]*2,fields:f};
+      const base=f[5]===16537?16537.5:f[5], rates=[base,16537.5,11025,16000,8000,33075];
+      let seconds=f[6]/base;
+      const m=used+(off?1024:256);
+      if(b.length===used+4096 && u(m)===0x324f4b46 && u(m+12)<=32 &&
+        u(m+540)===crc(b.subarray(m,m+540)) && u(m+4)===crc(b.subarray(f[7],f[7]+f[8]))){
+        const ranges=[];
+        for(let i=0;i<u(m+12);i++){
+          const p=m+16+16*i,tag=u(p+8),id=tag>>>28;
+          if(id && id<6 && !(tag&0x1000000) && u(p)<u(p+4) && u(p+4)<=f[6])ranges.push([u(p),u(p+4),id]);
+        }
+        let end=0;
+        for(const [a,z,id] of ranges.sort((x,y)=>x[0]-y[0])){
+          seconds+=Math.max(0,z-Math.max(a,end))*(1/rates[id]-1/base);end=Math.max(end,z);
+        }
+      }
+      return {name,seconds,codec:f[4]===2?'MP3':'ADPCM',bytes:f[8]+f[15]*2,fields:f};
     }
     const songs=[song(0)];
     if(version===3) {

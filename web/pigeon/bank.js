@@ -67,7 +67,7 @@ export function repack(original, replacement = null, slot = 1, kit = null) {
   const used = HEAD + length;
   if (used > SIZE)
     throw Error(
-      `Samples need ${(length / 1024).toFixed(1)} KiB; capacity is 500 KiB. Shorten audio or lower song bitrate.`,
+      `Samples need ${(length / 1024).toFixed(1)} KiB; capacity is 468 KiB. Shorten audio or lower song bitrate.`,
     );
   const payload = join(chunks),
     image = new Uint8Array(used + original.length - f.used);
@@ -231,7 +231,7 @@ export function makeSong(samples, encoded, name = "UNTITLED") {
   if (!samples.length || samples.length > 8000000)
     throw Error("Empty or excessive song length");
   const { data, frames, skip } = encoded,
-    bins = Math.min(4096, samples.length),
+    bins = encoded.rate ? Math.ceil(samples.length/2048) : Math.min(4096, samples.length),
     wave = new Uint8Array(bins * 2);
   for (let i = 0; i < bins; i++) {
     let lo = 32767,
@@ -248,21 +248,21 @@ export function makeSong(samples, encoded, name = "UNTITLED") {
     wave[i * 2 + 1] = (hi >> 9) & 255;
   }
   const used = HEAD + data.length + wave.length;
-  if (used > SIZE) throw Error("Song exceeds the 500 KiB sample pool");
+  if (used > SIZE) throw Error("Song exceeds the 468 KiB sample pool");
   const payload = join([data, wave]),
     image = new Uint8Array(used);
   image.fill(255, 0, HEAD);
   image.fill(0, 0, HEADER);
   image.set(payload, HEAD);
   const v = view(image),
-    starts = onsets(samples);
+    starts = onsets(samples,encoded.rate||22050);
   const h = [
     0x32424f4b,
     2,
     used,
     crc(payload),
-    2,
-    22050,
+    encoded.rate?1:2,
+    encoded.rate||22050,
     samples.length,
     HEAD,
     data.length,
@@ -307,7 +307,7 @@ export function replaceKit(image, pads) {
     const data = pcm.encoded || imaEncode(pcm),
       count = pcm.encoded ? pcm.count : pcm.length,
       p = i * 28;
-    [size, count, 0, count - 1, 32768].forEach((n, j) =>
+    [size, count, 0, count - 1, pcm.rate || 32768].forEach((n, j) =>
       v.setUint32(p + j * 4, n, true),
     );
     v.setInt16(p + 20, (60 + i) * 16, true);
@@ -358,5 +358,5 @@ export function encodedPad(image, pad) {
     p = 208 + pad * 28,
     count = v.getUint32(p + 4, true),
     off = f[9] + v.getUint32(p, true);
-  return { count, encoded: image.slice(off, off + Math.ceil(count / 2)) };
+  return { count, rate:v.getUint32(p+16,true), encoded: image.slice(off, off + Math.ceil(count / 2)) };
 }

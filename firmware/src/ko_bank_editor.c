@@ -13,7 +13,7 @@ static int ko_bank_handle(uint32_t cmd, const uint8_t *a, uint32_t na)
 #if FELUCCA_KO_MAINT
     if(cmd>=91 && cmd<=93 && ko_reclaim_locked()){ed_b(6);return 1;}
 #endif
-    if(cmd==98){ed_b(75);ed_b(5);ed_b(63);return 1;} /* read-only v0.5 chop capabilities */
+    if(cmd==98){ed_b(75);ed_b(na==1 && (a[0]==6 || a[0]==7)?a[0]:5);ed_b(63);return 1;} /* read-only v0.5 chop capabilities */
     if (cmd == 97) { /* RAM-only diagnostics, no flash or transport changes. */
         if (na>1 || (na && a[0]>1)) { ed_b(1); return 1; }
         if (na && a[0]) ko_diag_reset();

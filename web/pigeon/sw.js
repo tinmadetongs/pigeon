@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Bump this version whenever a shipped runtime asset changes.
-const CACHE = "pigeon-library-v44-boot2";
+const CACHE = "crow-library-v50-100rv2";
 const ASSETS = [
   "./",
   "index.html",
@@ -13,6 +13,7 @@ const ASSETS = [
   "fonts/LittleCharacter-OFL.txt",
   "app.js?v=34",
   "bank.js",
+  "rates.js",
   "bank-handoff.js",
   "audio-assembly.js",
   "timeline.js",

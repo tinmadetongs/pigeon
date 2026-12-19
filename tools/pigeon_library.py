@@ -80,7 +80,7 @@ def capture(link):
     for i in range(a[2]):
         p=3+11*i;ident=a[p];size=r32(a[p+1:p+6]);crc=r32(a[p+6:p+11])
         if ident>=32:continue # combined KO bank replaces legacy sample objects
-        if ident>9 or size>3840:raise ValueError('Unexpected backup object')
+        if ident>13 or size>3840:raise ValueError('Unexpected backup object')
         data=bytearray()
         for off in range(0,size,256):
             n=min(256,size-off);r=link.req(66,[ident]+u32(off)+[n&127,n>>7])
@@ -93,7 +93,7 @@ def capture(link):
 
 def validate_archive(a):
     if a.get('format')!='pigeon-archive' or a.get('version')!=1 or not isinstance(a.get('objects'),list):raise ValueError('Invalid PIGEON archive')
-    if [o['id'] for o in a['objects']]!=list(range(10)):raise ValueError('Incomplete archive')
+    if [o['id'] for o in a['objects']] not in (list(range(10)),list(range(14))):raise ValueError('Incomplete archive')
     image=base64.b64decode(a['bank'],validate=True);bank.validate(image)
     if zlib.crc32(image)!=a['bank_crc']:raise ValueError('Sample bank CRC mismatch')
     for o in a['objects']:
@@ -104,6 +104,9 @@ def validate_archive(a):
 
 def restore(link,a):
     image=validate_archive(a) # validate every object before writes
+    if len(a['objects'])==14:
+        if link.req(65,[])[:3]!=[1,0,17]:raise ValueError("Eight-pattern archives require CROW 0.5.0")
+        if bank.validate(image)[2]>bank.SIZE and any(o['size'] for o in a['objects'][10:]):raise ValueError("Bank overlaps upper patterns")
     bank.upload(link,image)
     for o in a['objects'][2:]+[a['objects'][1],a['objects'][0]]:
         def put(args):

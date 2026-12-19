@@ -3,15 +3,15 @@
  * Protocol/timing belongs to the unmodified fm1-reader announce.c. */
 static const char *const pr_pages[KO_VIEW_COUNT]={
     "Waveform","Effects amounts","Drive and shared delay","Compressor dynamics","Compressor makeup",
-    "Chop playback","Mute and solo","Sequencer","Patterns","Arrangement","Mixer levels","Mixer delay sends",
+    "Chop playback","Mute and solo","Sequencer","Patterns","Song mode","Mixer levels","Mixer delay sends",
     "Mixer chorus sends","Mixer reverb sends","Step dynamics","Sequence timing","Drum pad",0,
-    "Arrangement tools","Chop envelope","Chop copy and split","Recording preferences","Pattern variations",
+    "Launch timing","Chop envelope","Chop copy and split","Recording preferences","Pattern variations",
     "Tempo and loop","Step pitch and timing","Choke and layout","Drum rolls","Speed synchronization","Chop move and swap","Chop queue","Scratch deck","Note timing","Sequence tools"
 #if FELUCCA_USB_SAMPLE
     ,"USB sampler"
 #endif
 #if FELUCCA_KO_MAINT
-    ,"Keep selected chops"
+    ,"Keep selected chops","Bus mixer","Bus sends","Chop bus routing"
 #endif
 };
 static struct {
@@ -40,7 +40,7 @@ static uint32_t pr_millis(uint32_t samples,const slc_src_t *src)
     return rate?(samples/rate)*1000u+((samples%rate)*1000u)/rate:0;
 }
 static void pr_pattern(char *out,uint32_t size,uint32_t slot)
-{char name[2]={(char)('A'+(slot&3u)),0};pr_add(out,size,name);}
+{char name[2]={(char)('1'+(slot&7u)),0};pr_add(out,size,name);}
 static uint32_t pr_step_hash(uint32_t step,const step_t *n) {
     uint32_t h=step*131u+n->n*7u+n->hit*17u+n->time;
     for(uint32_t j=0;j<n->n && j<4;j++)h=h*31u+n->note[j];
@@ -62,9 +62,9 @@ static void pr_snapshot(void)
         pr_value(1,"character",nm.cur<nm.len?(char[2]){nm.s[nm.cur],0}:"empty");pr_value(2,"random name",nm.s);
         str_cpy(pr.detail,"White keys type letters. Black keys move, insert a space, delete, or change to numbers. Octave up saves. Octave down cancels.",sizeof pr.detail);return;}
     if(ui.menu){
-        if(ui.menu==2){str_cpy(pr.context,"PIGEON credits",sizeof pr.context);
+        if(ui.menu==2){str_cpy(pr.context,"CROW credits",sizeof pr.context);
             str_cpy(pr.detail,"By The Shrimp Blimp. Based on Felucca by Leo Kuroshita and Hugelton Instruments. Font by Disastrid. Logo by Dendy0097. Screen reader protocol by Charles Vestal. Presets scrolls. Octave down returns.",sizeof pr.detail);return;}
-        if(ui.menu==3){str_cpy(pr.context,"PIGEON device information",sizeof pr.context);
+        if(ui.menu==3){str_cpy(pr.context,"CROW device information",sizeof pr.context);
             str_cpy(pr.detail,"Firmware ",sizeof pr.detail);pr_add(pr.detail,sizeof pr.detail,FW_DISPLAY_VERSION);
             pr_add(pr.detail,sizeof pr.detail,". Battery level ");pr_number(pr.detail,sizeof pr.detail,batt_shown());
             static const char *const usb_state[]={"off","waiting for host","bus detected","being configured","midi active"};
@@ -123,22 +123,22 @@ static void pr_snapshot(void)
         pr_add(pr.detail,sizeof pr.detail,". Sequence switches grid and roll. Edit clears and advances. Record arms recording.");
         if(ko_piano_roll[song.sel])pr_add(pr.detail,sizeof pr.detail," Presets scrolls note rows.");break;
     case 8:pr.value[0][0]=0;pr_add(pr.value[0],80,"Knob 1, pattern ");pr_pattern(pr.value[0],80,ko_pattern_sel);pr_add(pr.value[0],80,ko_phrase_dirty()?", not saved":ko_pattern_mask&(1u<<ko_pattern_sel)?", saved":", empty");
-        pr_value(1,"copy source",ko_copy_slot<4?(char[2]){(char)('A'+ko_copy_slot),0}:"none");pr_value(2,"right adds to arrangement",", left removes");pr_value(3,"right pastes",", left copies");
-        pr.detail[0]=0;for(uint32_t i=0;i<4;i++){pr_pattern(pr.detail,sizeof pr.detail,i);pr_add(pr.detail,sizeof pr.detail,ko_pattern_mask&(1u<<i)?" saved. ":" empty. ");}
+        pr_value(1,"copy source",ko_copy_slot<8?(char[2]){(char)('1'+ko_copy_slot),0}:"none");pr_value(2,"right pattern end",", left next bar");pr_value(3,"right pastes",", left copies");
+        pr.detail[0]=0;for(uint32_t i=0;i<8;i++){pr_pattern(pr.detail,sizeof pr.detail,i);pr_add(pr.detail,sizeof pr.detail,ko_pattern_mask&(1u<<i)?" saved. ":" empty. ");}
         pr_add(pr.detail,sizeof pr.detail,"First four white keys select. Save stores all tracks. Play loops. Patterns opens arrangement.");
-        if(ko_launch_pending<4){pr_add(pr.detail,sizeof pr.detail," Queued pattern ");pr_pattern(pr.detail,sizeof pr.detail,ko_launch_pending);pr_add(pr.detail,sizeof pr.detail,chain_config.rsv[0]==1?" at pattern end.":" at next bar.");}break;
-    case 9:{uint32_t row=ko_section;pr_num(0,"section",row+1,"");if(row<chain_config.count){const chain_row_t *r=&chain_config.row[row];pr_value(1,"pattern",r->slot[song.sel]<4?(char[2]){(char)('A'+r->slot[song.sel]),0}:"empty");pr_num(2,"repeats",r->repeat,"");}pr_value(3,"right inserts",", left deletes");str_cpy(pr.detail,"Stopped keys append patterns. Playing keys queue scenes. Knob 2 changes this track. Effects captures mutes. Save stores.",sizeof pr.detail);break;}
+        if(ko_launch_pending<8){pr_add(pr.detail,sizeof pr.detail," Queued pattern ");pr_pattern(pr.detail,sizeof pr.detail,ko_launch_pending);pr_add(pr.detail,sizeof pr.detail,chain_config.rsv[0]==1?" at pattern end.":" at next bar.");}break;
+    case 9:pr_num(0,"song step",cs.pos+1,"");pr_value(1,"pattern",cs.pos<cs.len?(char[2]){(char)('1'+cs.data[cs.pos]),0}:"end");pr_num(2,"tempo",song.g[G_BPM],"");pr_num(3,"song",cs.slot+1,"");str_cpy(pr.detail,cs.compose?"Compose. Keys one to eight write patterns.":"Perform. Record changes mode.",sizeof pr.detail);break;
     case 10:case 11:case 12:case 13:{uint32_t id=v==10?P_LEVEL:v==11?P_DLY:v==12?P_CHOR:P_REV;for(uint32_t k=0;k<SAMPLER_PARTS;k++)pr_num(k,k==0?"song 1":k==1?"drums":"song 2",trk[k].p[id],"");pr_num(3,"selected track pan",TSEL->p[P_PAN],"");break;}
     case 14:{uint32_t step=ko_seq[song.sel].cursor;step_t *n=&TSEL->step[step];int16_t gate=TSEL->p[P_SGATE];(void)motion_lock_get(TSEL,step,P_SGATE,&gate);
         pr_num(0,"velocity",n->vel,"");pr_num(1,"gate",gate,"");pr_num(2,"chance",step_chance(n),"percent");pr_num(3,"repeats",step_ratchet(n),"");
         str_cpy(pr.detail,"Selected step ",sizeof pr.detail);pr_number(pr.detail,sizeof pr.detail,step+1);pr_add(pr.detail,sizeof pr.detail,". Envelope opens pitch and timing. Presets selects a step.");break;}
     case 15:pr_num(0,"swing",TSEL->p[P_SSWING],"percent");pr_num(1,"gate",TSEL->p[P_SGATE],"");pr_num(2,"tempo",song.g[G_BPM],"BPM");str_cpy(pr.detail,"L F O opens recording preferences. Envelope opens step details.",sizeof pr.detail);break;
     case 16:{ko_pad_params_t *p=&ko_kit_params[ko_kit_pad];pr_num(0,"pitch",p->pitch,"semitones");pr_num(1,"level",p->level,"");pr_num(2,"decay",p->decay,"");pr_num(3,"choke group",p->choke,"");str_cpy(pr.detail,"Decay zero plays the full sample. Group zero allows overlap. L F O opens rolls. Envelope returns to the kit.",sizeof pr.detail);break;}
-    case 18:pr_value(0,"launch",chain_config.rsv[0]==1?"pattern end":"next bar");pr_value(1,"move section", "left or right");pr_value(2,"turn right to duplicate section","");str_cpy(pr.detail,"Selected section ",sizeof pr.detail);pr_number(pr.detail,sizeof pr.detail,ko_section+1);pr_add(pr.detail,sizeof pr.detail,". Envelope opens variations.");break;
+    case 18:pr_value(0,"launch",chain_config.rsv[0]==1?"pattern end":"next bar");break;
     case 19:if(chop){pr_num(0,"attack",((chop->rsv>>KO_ATTACK_SHIFT)&31)*5,"milliseconds");pr_num(1,"release",((chop->rsv>>KO_RELEASE_SHIFT)&31)*10,"milliseconds");pr_value(2,"trigger",chop->rsv&KO_LATCH?"latch":(chop->rsv&KO_ONE)||((chop->rsv&KO_NO_LOOP)&&!(chop->rsv&KO_GATE))?"one shot":"hold");pr_choice(3,"loop",!(chop->rsv&KO_NO_LOOP));}break;
     case 20:pr_num(0,"target",ko.selected+1,"");pr_num(1,"copy source",ko_copy_chop+1,"");pr_value(2,"right duplicates",", left splits");pr_value(3,"right copies settings",", left merges");str_cpy(pr.detail,"Record copies the whole chop. Envelope opens move and swap. Effects opens groups.",sizeof pr.detail);break;
     case 21:{static const char *const click[]={"off","record","on"},*const bars[]={"off","one bar","two bars"},*const quant[]={"off","1/16","1/8"};pr_value(0,"metronome",click[rp_get(RP_CLICK)]);pr_value(1,"count in",bars[rp_get(RP_COUNTIN)]);pr_value(2,"live quantization",quant[ko_quantize[song.sel]]);if(song.sel!=1)pr_choice(3,"song choke",ko_choke[ko_id()]);str_cpy(pr.detail,"Envelope opens tap tempo. L F O opens timing.",sizeof pr.detail);break;}
-    case 22:pr_value(0,"destination",(char[2]){(char)('A'+ko_variation_slot),0});pr_value(1,"turn to clear notes","");pr_value(2,"turn to clear locks","");pr_value(3,"turn right to duplicate","");str_cpy(pr.detail,"Stop and release pads before editing. Envelope returns. Hold save to undo.",sizeof pr.detail);break;
+    case 22:pr_value(0,"destination",(char[2]){(char)('1'+ko_variation_slot),0});pr_value(1,"turn to clear notes","");pr_value(2,"turn to clear locks","");pr_value(3,"turn right to duplicate","");str_cpy(pr.detail,"Stop and release pads before editing. Envelope returns. Hold save to undo.",sizeof pr.detail);break;
     case 23:pr_num(0,"tempo",song.g[G_BPM],"BPM");pr_num(1,"loop beats",ko_loop_beats,"");pr_num(2,"apply tempo",song.sel==1?0:ko_loop_bpm(),"BPM");pr_num(3,"chop",ko.selected+1,"");str_cpy(pr.detail,"Edit taps tempo. Envelope returns. Effects opens synchronization.",sizeof pr.detail);break;
     case 24:{uint32_t step=ko_seq[song.sel].cursor;step_t *n=&TSEL->step[step];int16_t pitch=0;(void)motion_lock_get(TSEL,step,P_TRANS,&pitch);static const char *const cond[]={"always","every second","every fourth","first pass","after first","first of two","second of two","first of three","second of three","third of three","first of four","second of four","third of four","fourth of four","fill","not fill"};pr_num(0,"pitch",pitch,"semitones");pr_num(1,"nudge",step_nudge(n),"sixteenths");pr_value(2,"condition",cond[step_condition(n)]);pr_num(3,"step",step+1,"");break;}
     case 25:pr_num(0,"choke group",chop?chop->rsv>>KO_CHOKE_SHIFT:0,"");pr_value(1,"layout",ko_layout[ko_id()]?"B":"A");pr_num(2,"song gain",TSEL->p[P_LEVEL],"");pr_value(3,"turn to copy layout","");break;
@@ -169,20 +169,31 @@ static void pr_snapshot(void)
     case 33:
         pr_add(pr.context,sizeof pr.context,ko_usb.state==1?", recording":ko_usb.state==2?", finishing":ko_usb.state==4?", take ready":ko_usb.state==5?", confirm replace":ko_usb.state==6?", confirm retry":ko_usb.state==3?", take failed":", ready");
         if(ko_usb.state>=4){
-            for(uint32_t k=0;k<4;k++)pr_num(k,k&1u?"trim end":"trim start",(k&1u?ko_usb.trim_b:ko_usb.trim_a)*20u/441u,"milliseconds");
+            for(uint32_t k=0;k<4;k++)pr_num(k,k&1u?"trim end":"trim start",cr_ms(k&1u?ko_usb.trim_b:ko_usb.trim_a),"milliseconds");
         } else {
-            if(!ko_usb.state){pr_num(0,"start threshold",ko_rec_options.threshold,"percent");pr_num(1,"duration",ko_rec_options.seconds,"seconds");pr_num(2,"duration",ko_rec_options.bars,"bars");pr_value(3,"reclaim",ko_rec_options.reclaim?"Select confirms":"Select twice");break;}
-            pr_num(0,"captured",ko_usb.samples/22050u,"seconds");pr_num(1,"remaining",ko_usb_remaining(),"seconds");
+            if(!ko_usb.state){pr_num(0,"start threshold",ko_rec_options.threshold,"percent");pr_num(1,"duration",ko_rec_options.seconds,"seconds");pr_num(2,"duration",ko_rec_options.bars,"bars");pr_num(3,"rate",CR_HZ,"hertz");break;}
+            pr_num(0,"captured",cr_ms(ko_usb.samples)/1000u,"seconds");pr_num(1,"remaining",ko_usb_remaining(),"seconds");
             pr_num(2,"input",ko_usb.level,"percent");pr_value(3,"clipping",ko_usb.clipped?"yes":"no");
         }
         str_cpy(pr.detail,"Mono 22050 hertz. Envelope records, stops or retries. Play auditions. Knobs 1 and 2 trim start and end by 1 millisecond; 3 and 4 by 100. Select keeps, then confirms. L F O backs out of prompts, otherwise discards. Effects exits.",sizeof pr.detail);break;
 #endif
 #if FELUCCA_KO_MAINT
+    case 35:case 36:case 37:{
+        uint32_t num=v==37?(crow_occupied(ko.selected)?ko_table()->chop[ko.selected].bus:0):crow_focus+1;
+        if(v==37)pr_num(0,"chop",ko.selected+1,"");
+        if(!num || num>6){pr_value(1,"bus","direct");break;}
+        const crow_strip_t *b=crow_strip+num-1;
+        pr_num(v==37,"bus",num,"");
+        if(v==36){pr_num(1,"delay",b->delay,"");pr_num(2,"chorus",b->chorus,"");pr_num(3,"reverb",b->reverb,"");}
+        else {pr_num(v==37?2:1,"level",b->level,"");pr_num(v==37?3:2,"pan",b->pan,"");
+            if(v==35)pr_value(3,"mute",crow_mutes&(1u<<(num-1))?"on":"off");}
+        break;
+    }
     case 34:
-        pr_num(0,"chop",ko.selected+1,"");pr_num(1,"destination song",ko_keep_target+1,"");
+        pr_num(0,"chop",ko.selected+1,"");if(ko_keep_target==2)pr_value(1,"destination","drum kit");else pr_num(1,"destination song",ko_keep_target+1,"");
         pr_value(2,"selected chop",ko_keep_mask[ko_id()]&(1u<<ko.selected)?"keep":"discard");
-        pr_value(3,"all chops","right marks, left clears");
-        str_cpy(pr.detail,"Record toggles selection. Select twice keeps marked audio. Unmarked keys become silent when replacing this song. Other song fills empty keys. LFO cancels.",sizeof pr.detail);break;
+        if(ko_keep_target==2)pr_num(3,"first drum pad",crow_first_pad+1,"");else pr_value(3,"all chops","right marks, left clears");
+        str_cpy(pr.detail,"Record toggles selection. Select twice keeps marked audio. Unmarked keys become silent when replacing this song. Other song fills empty keys. Drum kit replaces consecutive pads in chop order. LFO cancels.",sizeof pr.detail);break;
 #endif
     case 28:pr_num(0,"source",ko.selected+1,"");pr_num(1,"destination",ko_copy_chop+1,"");pr_value(2,"turn right to swap","");pr_value(3,"turn right to move","");str_cpy(pr.detail,"Moving shifts the keys in between. Envelope returns. Edit opens the waveform.",sizeof pr.detail);break;
     default:break;

@@ -1,0 +1,40 @@
+ui: runtime pattern cache stores only active lanes                             ok
+ui: pattern A uses an existing project slot                                    ok
+ui: paste asks before replacing phrase data                                    ok
+ui: copy includes unsaved edits, probability and ratchets                      ok
+ui: paste retains motion locks and current mixer levels                        ok
+ui: duplicating and editing B leaves source A unchanged                        ok
+ui: live pattern switch waits for next bar                                     ok
+ui: next-bar launch reads B without copying editable steps or changing sound   ok
+ui: empty patterns cannot be queued                                            ok
+ui: live K2 selects full-pattern boundary                                      ok
+ui: selecting pending phrase cancels launch                                    ok
+ui: pattern-end mode does not switch at a shorter bar                          ok
+ui: pattern end launches all tracks together                                   ok
+ui: live K2 can restore next-bar launches                                      ok
+ui: last queued pattern wins                                                   ok
+ui: single pattern keeps looping                                               ok
+ui: copy during playback leaves clipboard unchanged                            ok
+ui: stopping makes the last playing pattern editable                           ok
+ui: pattern playback loops past three bars                                     ok
+ui: section A repeats before advancing                                         ok
+ui: chain advances all sampler tracks to section B together                    ok
+ui: arrangement stops after its final repeat                                   ok
+ui: legacy hidden lane cannot read beyond compact pattern cache                ok
+ui: SCL opens pattern selection                                                ok
+ui: pattern selection keys do not trigger samples                              ok
+ui: SCL opens arrangement then returns to waveform                             ok
+ui: third SCL tap returns waveform                                             ok
+ui: ARP opens mixer levels                                                     ok
+ui: mixer page stays open when changing selected track                         ok
+ui: mixer K2 adjusts kit level from Song 1                                     ok
+ui: mixer retains mute and solo page                                           ok
+ui: mixer mute acts on its own track                                           ok
+ui: delay mixer has independent track sends                                    ok
+ui: chorus mixer adjusts kit send                                              ok
+ui: mixer ends after chorus                                                    ok
+ui: mixer edits use buffered partial updates                                   ok
+ui: project load cancels deferred pattern commit                               ok
+ui: sample-end launch waits for the last chop                                  ok
+ui: sample-end launch detects the finished last chop                           ok
+KO arrangement: PASSED

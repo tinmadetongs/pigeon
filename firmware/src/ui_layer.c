@@ -302,7 +302,7 @@ static void edit_load(uint32_t e, int32_t step)
 static void glo_tap(void)
 {
     uint32_t n = lys.ntap, i;
-    if (song.g[G_CLOCK]) {
+    if ((song.g[G_CLOCK] || CROW_EXTERNAL)) {
         ui_message("TAP: CLK IS EXT");
         return;
     }
@@ -534,7 +534,7 @@ static int layer_play(void)
 {
     if (layer_open() != LAYER_GLO || !(fm1_in.buttons & ly_bit(LAYER_GLO)) || chain_busy())
         return 0;
-    if (song.g[G_CLOCK] && song.playing) {
+    if ((song.g[G_CLOCK] || CROW_EXTERNAL) && song.playing) {
         ui_message("RESTART: CLK IS EXT");
         return 1;
     }
@@ -611,7 +611,7 @@ static uint32_t layer_leds(uint32_t *br)
         uint32_t p = key_place(k), b = (uint32_t)key_black(k), on = 0, can = 0;
         if (l == LAYER_GLO) {                    /* sounding lit; SOLO held lit, the others, C4, F4 breathe */
             on = b ? p < UI_TRACK_COUNT && glo_sounding(p) : (p < UI_TRACK_COUNT && ((lys.solo >> k) & 1u)) || (p == 5u && ui.ml.on);
-            can = !b && (p < UI_TRACK_COUNT || p == 4u || p == 5u || (p == 7u && !song.g[G_CLOCK]));
+            can = !b && (p < UI_TRACK_COUNT || p == 4u || p == 5u || (p == 7u && !(song.g[G_CLOCK] || CROW_EXTERNAL)));
         } else if (l == LAYER_EDIT && !b) {             /* the engine lit, the others and INIT breathe */
             on = p < NENG_SHOWN && p < LY_INIT && eng_vis(p) == TSEL->eng_req % NENGINES;
             can = p < NENG_SHOWN && p < LY_INIT ? 1u : p == LY_INIT && !chain_busy();
@@ -760,7 +760,7 @@ static void layer_glo(void)
     n[0] = 'D';
     lcell(LC_X(1), 50, LC_H, n, ICON_MIDI, 0, "LEARN", ui.ml.on ? LS_SEL : LS_OFF, 0);   /* (MIDI LEARN, 1.5) */
     n[0] = 'F';
-    lcell(LC_X(3), 50, LC_H, n, ICON_TEMPO, 0, "TAP", song.g[G_CLOCK] ? LS_DIM : LS_OFF, 0);
+    lcell(LC_X(3), 50, LC_H, n, ICON_TEMPO, 0, "TAP", (song.g[G_CLOCK] || CROW_EXTERNAL) ? LS_DIM : LS_OFF, 0);
     for (e = 0; e < UI_TRACK_COUNT; e++) {                        /* the black keys 1..4: MUTE, latched */
         bnote(n, e);
         lcell(LC_X(e), LM_Y, LM_H, n, ICON_MUTE, trk_icon(e, 0), 0, trk[e].p[P_MUTE] ? LS_MUTE : LS_OFF, 0);
@@ -906,7 +906,7 @@ static void draw_layer(void)
     uint32_t l = ui.layer % LAYER_N, sig = l * 7919u + ux.gen * 977u;
     layer_cards(l);
     if (l == LAYER_GLO)
-        sig += perf_solo * 31u + (uint32_t)song.g[G_CLOCK] * 5u + ui.ml.on * 7u +
+        sig += perf_solo * 31u + (uint32_t)(song.g[G_CLOCK] || CROW_EXTERNAL) * 5u + ui.ml.on * 7u +
                (uint32_t)(trk[0].p[P_MUTE] | trk[1].p[P_MUTE] << 1 | trk[2].p[P_MUTE] << 2 | trk[3].p[P_MUTE] << 3) * 131u;
     else if (l == LAYER_SEQ)
         sig += (uint32_t)drum_track(TSEL)*31u + ui.lane*5u + (uint32_t)chain_busy()*3u + (uint32_t)TSEL->p[P_E0]*131u + song.sel*977u;

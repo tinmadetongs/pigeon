@@ -121,7 +121,7 @@ static int32_t menu_document(int32_t y, int draw)
 #if FELUCCA_KO
         cv_text(6, y + 138, &AF_S, "Based on Felucca 1.5.1", T_MID);
         cv_text(6, y + 156, &AF_S, "TheShrimpBlimp", T_MID);
-        cv_text(6, y + 180, &AF_S, "fm1-ko-sampler", T_MID);
+        cv_text(6, y + 180, &AF_S, "Logo by Dendy0097", T_MID);
 #else
         cv_text(6, y + 138, &AF_S, "hugelton.github.io", T_MID);
         cv_text(6, y + 156, &AF_S, "/Felucca", T_MID);
@@ -162,7 +162,7 @@ static void menu_head(void)
 {
 #if FELUCCA_SAMPLER_ONLY
     cv_begin(240,H_HEAD,T_BG);
-    cv_text(8,5,&AF_S,ui.menu==3?"PIGEON / INFO":ui.menu==2?"PIGEON / CREDITS":"PIGEON / SETTINGS",T_THEME);
+    cv_text(8,5,&AF_S,ui.menu==3?"CROW / INFO":ui.menu==2?"CROW / CREDITS":"CROW / SETTINGS",T_THEME);
     cv_text(172,5,&AF_S,ui.menu>=2?"OCT- BACK":"HOME EXIT",T_MID);
     cv_rect(8,H_HEAD-1,224,1,T_MID);cv_blit(0,Y_HEAD);return;
 #endif

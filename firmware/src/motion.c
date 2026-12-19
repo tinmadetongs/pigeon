@@ -43,13 +43,24 @@ static int motion_param(uint32_t id)
                                         * levels, SPREAD (#148: continuous, as PAN), 1.5's INSERT (TYPE too: a lock
                                         * switches it for a step, fx.c track_insert fades over), E0..E7) */
 }
+static int cr_meta(uint32_t id){
+    return FELUCCA_KO && ((id>=P_ARATE && id<P_ARATE+4) || (id>=P_SLCR && id<=P_M4AMT));
+}
 static int motion_valid(const motion_store_t *m)
 {
     uint32_t i, j;
     if (m->count > MOTION_MAX || (m->on & ~((1u << NTRK) - 1u))) return 0;
     for (i = 0; i < m->count; i++) {
         const motion_event_t *e = &m->event[i];
-        if (!motion_param(MOTION_ID(e)) || e->value < -64 || e->value > 127) return 0;
+        uint32_t id=MOTION_ID(e);
+        if(e->value < -64 || e->value>127)return 0;
+        if(FELUCCA_KO && id==P_AMODE){
+            if(!(e->param&MOTION_LOCK) || e->value < -7 || e->value>7)return 0;
+        }else if(cr_meta(id)){
+            if(!(e->param&MOTION_LOCK))return 0;
+            if(id<P_SLCR ? (e->value< -24 || e->value>24) :
+              id<P_SLCR+8 ? e->value<1 : id<P_SLCR+12 ? (e->value<0 || e->value>116) : (e->value<1 || e->value>4))return 0;
+        }else if(!motion_param(id))return 0;
         for (j = 0; j < i; j++)
             if (m->event[j].place == e->place && MOTION_ID(&m->event[j]) == MOTION_ID(e)) return 0;
     }
@@ -91,7 +102,7 @@ static int motion_lock_get(const track_t *t, uint32_t step, uint32_t id, int16_t
     return 0;
 }
 /* the parameters track k's MOTION will change (PLAY ON, at least one event): a bit per P_* id in m[].
- * Main loop only (the ISR never writes the events); at most MOTION_MAX records, once per card redraw. */
+ * Main loop only (live recording may publish note lengths from the ISR); at most MOTION_MAX records, once per card redraw. */
 static uint32_t motion_mask(uint32_t k, uint32_t m[(P_COUNT + 31u) / 32u])
 {
     uint32_t i, any = 0;
@@ -168,10 +179,13 @@ static int motion_put(track_t *t, uint32_t step, uint32_t id, int16_t value, uin
 {
     uint32_t k = trk_index(t), i, f;
     const param_desc_t *d;
-    if (k >= NTRK || step >= NSTEP || !motion_param(id)) return 1;
+    if (k >= NTRK || step >= NSTEP) return 1;
+    if(!cr_meta(id)){
+    if(!motion_param(id))return 1;
     d = param_desc_of(eng_idx(t->eng_req), id);
     if (value < d->min || value > d->max || value < -64 || value > 127) return 1;
     value = (int16_t)param_fit(d, value);                    /* (a retired KIT: the kit it plays) */
+    }
     f = motion_guard();
     for (i = 0; i < motion.count; i++)
         if (motion.event[i].place == (k << 6 | step) && MOTION_ID(&motion.event[i]) == id) break;
@@ -280,7 +294,7 @@ static __attribute__((noinline)) void motion_step(track_t *t, uint32_t step, con
         const motion_event_t *e = &m->event[i];
         uint32_t id = MOTION_ID(e);
         if (e->place != (k << 6 | step) || ((e->param & MOTION_LOCK) && !play)) continue;
-        if(id>=P_NOTE0 && id<=P_NOTE3)continue; /* note metadata is not sound automation */
+        if(cr_meta(id) || id==P_AMODE || (id>=P_NOTE0 && id<=P_NOTE3))continue; /* note metadata is not sound automation */
         const param_desc_t *d = param_desc_of(eng_idx(t->eng_req), id);
         t->p[id] = (int16_t)param_fit(d, e->value);
         motion_active[k][id / 32u] |= 1u << (id % 32u);
@@ -423,6 +437,12 @@ static void ko_note_remove(step_t *s,uint32_t slot){
         uint32_t f=motion_guard(),place=k*64u+step,n=0;
         for(uint32_t j=0;j<motion.count;j++){
             motion_event_t event=motion.event[j];uint32_t id=MOTION_ID(&event);
+            if(event.place==place && id==P_AMODE && s->n<=1)continue;
+            if(event.place==place && cr_meta(id)){
+                uint32_t z=(id-(id<P_SLCR?P_ARATE:P_SLCR))&3;
+                if(z==slot)continue;
+                if(z>slot)event.param--;
+            }
             if(event.place==place && id>=P_NOTE0 && id<=P_NOTE3){
                 if(id==P_NOTE0+slot)continue;
                 if(id>P_NOTE0+slot)event.param--;
@@ -431,5 +451,25 @@ static void ko_note_remove(step_t *s,uint32_t slot){
         }
         memset(motion.event+n,0,(MOTION_MAX-n)*sizeof motion.event[0]);motion.count=(uint8_t)n;motion_unguard(f);return;
     }
+}
+#endif
+
+#if FELUCCA_KO
+static int cr_read(const motion_store_t *m,const track_t *t,int i,int z,step_t *s,int16_t *gate,int16_t *pitch){
+    int mask=0;
+    if(!m || z<0)return 0;
+    for(int a=0;a<m->count;a++){
+        const motion_event_t *e=m->event+a;
+        if(e->place!=trk_index(t)*64+i)continue;
+        int id=MOTION_ID(e),v=e->value;
+        if(!cr_meta(id))continue;
+        if(!s)return 1;
+        if(id==P_ARATE+z){*pitch=v;mask|=16;}
+        if(id==P_SLCR+z){s->vel=v;s->flags&=~SF_ACCENT;mask|=1;}
+        if(id==P_SLCR+4+z){*gate=v;mask|=2;}
+        if(id==P_SLCR+8+z){s->probability=v;mask|=4;}
+        if(id==P_SLCR+12+z){step_set_ratchet(s,v);mask|=8;}
+    }
+    return mask;
 }
 #endif

@@ -1,0 +1,26 @@
+ui: 33.075 selection and 28 s available                                        ok
+ui: 44100 input to 33075 native frames                                         ok
+ui: exact 1 second monitor                                                     ok
+ui: high-rate whole take                                                       ok
+ui: 11k addition to 33k song                                                   ok
+ui: high-rate slot insert                                                      ok
+ui: rate 5 survives reload                                                     ok
+ui: mixed drum kit                                                             ok
+ui: write failure keeps original                                               ok
+ui: confirm crop before erase                                                  ok
+ui: cancel                                                                     ok
+ui: confirm crop before erase                                                  ok
+kit bytes 38589 -> 25552
+ui: space reclaimed                                                            ok
+ui: persist pad controls and other trims                                       ok
+ui: unaffected audio intact                                                    ok
+ui: unchanged pad refused                                                      ok
+ui: tail-only crop retains exact encoded prefix                                ok
+ui: USB pad 4 recorded at 33.075                                               ok
+ui: USB pad 4 crop                                                             ok
+ui: shared hit refuses expansion without erase                                 ok
+ui: full 33k capture bounded                                                   ok
+12.5k gain 0.92980
+ui: high-band response                                                         ok
+20k gain 0.00078
+ui: high-band response                                                         ok

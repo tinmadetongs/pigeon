@@ -1,0 +1,17 @@
+ui: unarmed grid assigns chop without advancing or sounding                    ok
+ui: direct step assignment supports undo                                       ok
+ui: ENV opens sampler step detail                                              ok
+ui: velocity chance repeats and per-step gate share project fields             ok
+ui: detail edits serialize with unchanged project format                       ok
+ui: swing page exposes track swing                                             ok
+ui: kit pad has independent pitch level decay choke                            ok
+ui: choke group requests a short fade on previous pad                          ok
+ui: explicit kit gate lock fades the sequenced hit                             ok
+ui: kit settings persist with sample metadata                                  ok
+ui: LFO returns from effects to wave                                           ok
+ui: pattern end launch is selectable                                           ok
+ui: EDIT resets performance sends and distortion                               ok
+ui: pattern-end launch does not switch halfway through 32 steps                ok
+ui: pattern-end launch switches at completed loop                              ok
+ui: launch preference survives project serialization                           ok
+PIGEON workflow: PASSED

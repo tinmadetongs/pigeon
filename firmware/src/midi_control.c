@@ -156,6 +156,20 @@ static void midi_note_event(uint32_t ch, uint32_t note, uint32_t vel)
             midi_hint = (uint8_t)(trk_index(t) + 1u);
         midi_seen |= (uint8_t)(1u << trk_index(t));
         c->targets |= (uint8_t)(1u << trk_index(t));
+#if FELUCCA_KO && FELUCCA_KO_DUAL
+        uint8_t width=crow_track_width(t);
+        if(width){
+            const ko_state_t *ks=ko_track_state(t);
+            const ko_table_t *tab=&ks->table[ks->current];
+            /* Repeat the table, preserving intentional gaps. */
+            uint32_t slot=tab->n?(note/width)%tab->n:0;
+            if(slot>=tab->n || tab->chop[slot].pad || t->xf_on || t->eng_req!=t->engine){
+                if(!c->owned[trk_index(t)])c->targets&=(uint8_t)~(1u<<trk_index(t));
+                return;
+            }
+            input_on(t,note,vel);
+        } else
+#endif
         midi_play(t, ch, note, vel);
         midi_note_set(ch,note,trk_index(t)+1u);
         midi_owners[trk_index(t)]++;
@@ -387,7 +401,9 @@ static void __attribute__((noinline)) midi_route_block(void)
     for(uint32_t k=0;k<NTRK;k++){midi_bend_target[k]=midi_bend_q8[k]=0;trk[k].mw=trk[k].at=trk[k].ex_off=0;}
     for (ch = 0; ch < 16u; ch++) {
         midi_channel_t *c = midi_channel(ch);
-        if (midi_in_block(ch)) {
+        /* SYNC+KEY has no controller messages. Flush stale pedal and bend
+         * on entry, even when TRACK previously used the same channel. */
+        if (song.g[G_ROUTE]!=ROUTE_SYNC_KEY && midi_in_block(ch)) {
             uint32_t id=trk_index(midi_track(ch))+1u;
             for(note=0;note<128u;note++) if(midi_note_get(ch,note) && (midi_note_get(ch,note)&127u)!=id) midi_release(ch,note);
             c->targets=(uint8_t)(1u<<(id-1u));

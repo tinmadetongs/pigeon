@@ -171,8 +171,8 @@ async function request([cmd, p]) {
     return [0];
   }
   if (cmd === 65) {
-    const result = [1, 0, 13];
-    for (const id of BACKUP_IDS) {
+    const ids = objs.has(13) ? [...BACKUP_IDS.slice(0,10),10,11,12,13,32,33,34] : BACKUP_IDS; const result = [1, 0, ids.length];
+    for (const id of ids) {
       const bytes = objs.get(id) || new Uint8Array();
       result.push(id, ...bkU32(bytes.length), ...bkU32(crc(bytes)));
     }
@@ -217,3 +217,10 @@ await assert.rejects(new Device(async () => [0]).writeBank(kit));
 console.log(
   "PIGEON GUI: all bitrates, bank integrity, independent replacement, kit, archive preflight, transfer/readback, and restore order passed",
 );
+for(let i=10;i<14;i++)objs.set(i,Uint8Array.of(i,14));
+const extended=await d.capture();
+assert.equal(extended.objects.length,14);
+objs.set(13,Uint8Array.of(0));
+await d.restore(extended);
+assert.deepEqual([...objs.get(13)],[13,14]);
+console.log("Eight-slot archive read/restore and verification passed");

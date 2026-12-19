@@ -17,7 +17,11 @@
 #ifdef FELUCCA_WEB
 #define KO_BANK_SIZE web_bank_capacity
 #else
-#define KO_BANK_SIZE KO_BANK_CAPACITY /* 504 KiB: 500 KiB payload + header */
+/* Legacy banks extending into the pattern area retain their old capacity until
+ * replaced or compacted. New recordings otherwise stop before pattern 5. */
+#define CROW_LIMIT 0x76000u
+static unsigned crow_capacity=CROW_LIMIT;
+#define KO_BANK_SIZE crow_capacity
 #endif
 #define KO_BANK_HEAD 4096u
 #define KO_BANK_MAGIC 0x32424F4Bu /* KOB2 */

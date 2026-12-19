@@ -210,6 +210,23 @@ _Static_assert(sizeof(project_v2_t) == 2552u && sizeof(project_v1_t) == 688u && 
                sizeof(project_v4_t) == 2680u, "formats 1 / 2 / 3 / 4 as they were stored");
 project_store_t proj_slot[4] __attribute__((section(".noinit")));
 
+#if FELUCCA_SAMPLER_ONLY
+/* Flash builds use one main-thread decode window. All eight decoded
+ * playback sources remain resident and never touch flash in the audio ISR. */
+#if FELUCCA_FLASH
+#define CP_WINDOW 1u
+#else
+#define CP_WINDOW 4u
+#endif
+static project_store_t crow_upper[CP_WINDOW] __attribute__((section(".pool")));
+#define CP_COUNT 8u
+#define CP_SLOT(i) (*(((i)&4u)?&crow_upper[(i)&(CP_WINDOW-1u)]:&proj_slot[(i)&3u]))
+#define CP_OBJ(i) (((i)&4u?OBJ_CROW5:OBJ_PROJECT0)+((i)&3u))
+#else
+#define CP_COUNT 4u
+#define CP_SLOT(i) proj_slot[(i)&3u]
+#define CP_OBJ(i) (OBJ_PROJECT0+((i)&3u))
+#endif
 static uint32_t proj_hash(const void *p, uint32_t n)   /* FNV-1a over n bytes */
 {
     const uint8_t *b = (const uint8_t *)p;
@@ -814,10 +831,10 @@ static void proj_bound(project_t *q)
 /* slot from flash into RAM (format 7, or format 6 / 5 / 4 / 3 / 2 / 1 converted) */
 static void proj_fetch(uint32_t slot)
 {
-    project_store_t *q = &proj_slot[slot & 3u];
+    project_store_t *q = &CP_SLOT(slot);
     int n;
     proj_wire_gen++;
-    n = st_load(OBJ_PROJECT0 + (slot & 3u), &proj_wire, sizeof proj_wire);
+    n = st_load(CP_OBJ(slot), &proj_wire, sizeof proj_wire);
     if (!proj_import(&proj_scratch, &proj_wire, n))
         memset(q->raw, 0, 4);
     else {
@@ -874,22 +891,22 @@ static int project_save_as(uint32_t slot, const char *name)
 
 #if FELUCCA_FLASH
     if (flash_ok) {
-        if (st_save(OBJ_PROJECT0 + (slot & 3u), &proj_wire, sizeof proj_wire)) {
+        if (st_save(CP_OBJ(slot), &proj_wire, sizeof proj_wire)) {
             ui_message("SAVE ERROR");
             return 2;
         }
-        memcpy(&proj_slot[slot & 3u], &proj_wire, sizeof proj_wire);
+        memcpy(&CP_SLOT(slot), &proj_wire, sizeof proj_wire);
         proj_name_get(proj_name, (const uint8_t *)p->name);
-        proj_cur = (uint8_t)(slot & 3u);
-        pat_from_set((slot & 3u) + 1u);
+        proj_cur = (uint8_t)(slot & (CP_COUNT-1u));
+        pat_from_set((slot & (CP_COUNT-1u)) + 1u);
         ui_message("SAVED");
         return 0;
     }
 #endif
-    memcpy(&proj_slot[slot & 3u], &proj_wire, sizeof proj_wire);
+    memcpy(&CP_SLOT(slot), &proj_wire, sizeof proj_wire);
     proj_name_get(proj_name, (const uint8_t *)p->name);
-    proj_cur = (uint8_t)(slot & 3u);
-    pat_from_set((slot & 3u) + 1u);
+    proj_cur = (uint8_t)(slot & (CP_COUNT-1u));
+    pat_from_set((slot & (CP_COUNT-1u)) + 1u);
     ui_message("SAVED (RAM)");
     return 0;
 }
@@ -938,7 +955,7 @@ static int project_info(uint32_t slot, char *b, uint16_t *len48, uint32_t *den, 
         memset(den, 0, NTRK * sizeof *den);
         memset(n, 0, NTRK);
     }
-    if (!proj_import(&proj_scratch, &proj_slot[slot & 3u], sizeof(project_store_t)))
+    if (!proj_import(&proj_scratch, &CP_SLOT(slot), sizeof(project_store_t)))
         return 0;
     proj_name_get(b, (const uint8_t *)proj_scratch.name);
     for (k = 0; len48 && k < NTRK; k++)
@@ -958,7 +975,7 @@ static int project_rename(uint32_t slot, const char *name)
         ui_message("STOP TO SAVE");
         return 1;
     }
-    if (!proj_import(p, &proj_slot[slot & 3u], sizeof(project_store_t))) {
+    if (!proj_import(p, &CP_SLOT(slot), sizeof(project_store_t))) {
         ui_message("EMPTY SLOT");
         return 1;
     }
@@ -967,13 +984,13 @@ static int project_rename(uint32_t slot, const char *name)
     proj_wire_gen++;
     if (!proj_pack(&proj_wire, p)) { ui_message("SAVE FORMAT ERROR"); return 2; }
 #if FELUCCA_FLASH
-    if (flash_ok && st_save(OBJ_PROJECT0 + (slot & 3u), &proj_wire, sizeof proj_wire)) {
+    if (flash_ok && st_save(CP_OBJ(slot), &proj_wire, sizeof proj_wire)) {
         ui_message("SAVE ERROR");
         return 2;
     }
 #endif
-    memcpy(&proj_slot[slot & 3u], &proj_wire, sizeof proj_wire);
-    if (proj_cur == (slot & 3u))
+    memcpy(&CP_SLOT(slot), &proj_wire, sizeof proj_wire);
+    if (proj_cur == (slot & (CP_COUNT-1u)))
         proj_name_get(proj_name, (const uint8_t *)p->name);
 #if FELUCCA_FLASH
     if (flash_ok) { ui_message("RENAMED"); return 0; }
@@ -1073,13 +1090,13 @@ static int project_restore_runtime(const project_t *input)
 static void project_load(uint32_t slot)
 {
 #if FELUCCA_FLASH
-    if (flash_ok && !proj_import(&proj_scratch, &proj_slot[slot & 3u], sizeof(project_store_t))) proj_fetch(slot);
+    if (flash_ok && !proj_import(&proj_scratch, &CP_SLOT(slot), sizeof(project_store_t))) proj_fetch(slot);
 #endif
-    if (!proj_import(&proj_scratch, &proj_slot[slot & 3u], sizeof(project_store_t))) { ui_message("EMPTY SLOT"); return; }
+    if (!proj_import(&proj_scratch, &CP_SLOT(slot), sizeof(project_store_t))) { ui_message("EMPTY SLOT"); return; }
     proj_bound(&proj_scratch);                          /* a retained RAM slot of an older format: as from flash */
     if (!project_restore_runtime(&proj_scratch)) {
-        proj_cur = (uint8_t)(slot & 3u);
-        pat_from_set((slot & 3u) + 1u);
+        proj_cur = (uint8_t)(slot & (CP_COUNT-1u));
+        pat_from_set((slot & (CP_COUNT-1u)) + 1u);
     }
 }
 
@@ -1122,7 +1139,7 @@ static void persist_boot(void)                    /* before settings_init / pane
     {   /* projects: fill empty RAM slots from flash, so the slot list is right after power-on */
         uint32_t i;
         for (i = 0; i < 4u; i++)
-            if (!proj_import(&proj_scratch, &proj_slot[i], sizeof(project_store_t)))
+            if (!proj_import(&proj_scratch, &CP_SLOT(i), sizeof(project_store_t)))
                 proj_fetch(i);
     }
 #if !FELUCCA_SAMPLER_ONLY
@@ -1131,12 +1148,19 @@ static void persist_boot(void)                    /* before settings_init / pane
 #endif
 }
 
-static int project_used(uint32_t slot) { return proj_import(&proj_scratch, &proj_slot[slot & 3u], sizeof(project_store_t)); }
+static int project_used(uint32_t slot) {
+#if FELUCCA_SAMPLER_ONLY && FELUCCA_FLASH
+    if(slot>=4){
+        if(!flash_ok || transport_busy() || crow_capacity>CROW_LIMIT)return 0;
+        proj_fetch(slot);
+    }
+#endif
+    return proj_import(&proj_scratch, &CP_SLOT(slot), sizeof(project_store_t)); }
 
 static int chain_copy_source(uint32_t i)
 {
     uint32_t k,j;project_t *p=&proj_scratch;
-    if(!proj_import(p,&proj_slot[i],sizeof(project_store_t))) return 0;
+    if(!project_used(i)) return 0;
     chain.source[i].motion = p->motion;
     /* A song keeps its current instruments. Engine-specific motion from
      * another instrument would change a kit/wave/algorithm unexpectedly. */

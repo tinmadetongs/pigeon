@@ -113,10 +113,9 @@ static void track_dist(track_t *t, int32_t *b, uint32_t n)
     }
 }
 
-/* master: peak limiter in front of the soft clipper. Fast attack (~0.1 ms),
- * ~150 ms release, threshold where tanh is still nearly linear, so chords
- * get quieter instead of crushed. */
-#define LIM_T 18000
+/* CROW: 6 dB mix headroom and a stereo-linked safety ceiling.
+ * Instant attack protects the first transient without a second waveshaper. */
+#define LIM_T 31000
 static int32_t lim_env = LIM_T;
 /* MENU > USB LEVEL FIXED (for #42: record over USB with the speaker turned down): the mix goes to master_out at the
  * full MASTER level, USB audio takes that (audio.c uac_tap), and only then does MASTER scale what the DAC gets
@@ -130,7 +129,7 @@ static __attribute__((noinline)) void usb_fixed_dac(int32_t *out, uint32_t n)   
     uint32_t i;
     int32_t m = (int32_t)song.master_q12;
     for (i = 0; i < 2u * n; i++)
-        out[i] = (out[i] * m) >> 12;                /* (|out| <= 32767 after the soft clip: fits) */
+        out[i] = (out[i] * m) >> 12;                /* (|out| <= 32767 after limiting: fits) */
 }
 static volatile uint8_t fx_lowcut;     /* settings: 1 LOWCUT 12 dB/oct ~110 Hz, 2 BASS+ (the small speaker):
                                         * 12 dB/oct ~220 Hz plus the harmonics of the bass (spk_bass) */
@@ -197,11 +196,13 @@ static inline void master_out(int32_t *l, int32_t *r)
         *r = lowcut1(*r, &lc_r1, &lce[2], sh);
         *r = lowcut1(*r, &lc_r2, &lce[3], sh) + b;
     }
+    *l >>= 1;
+    *r >>= 1;
     al = *l < 0 ? -*l : *l;
     ar = *r < 0 ? -*r : *r;
     a = al > ar ? al : ar;
     if (a > lim_env)
-        lim_env += (a - lim_env) >> 2;
+        lim_env = a;
     else if (lim_env > LIM_T)
         lim_env -= ((lim_env - LIM_T) >> 12) + 1;
     if (lim_env > LIM_T) {
@@ -209,8 +210,7 @@ static inline void master_out(int32_t *l, int32_t *r)
         *l = ((*l >> 4) * g) >> 11;                      /* >> 4 first: |l| may be far above Q15 */
         *r = ((*r >> 4) * g) >> 11;
     }
-    *l = softclip(*l);
-    *r = softclip(*r);
+
 }
 
 /* length of one division (N_DIV order) in samples at the song tempo */
@@ -218,7 +218,7 @@ static const uint8_t DIV_DEN[6] = {1, 2, 4, 8, 3, 6};    /* original IDs stay fi
 static uint32_t midi_beat_samples;                    /* zero until an external clock has a measured tempo */
 static uint32_t beat_samples(void)
 {
-    return song.g[G_CLOCK] && midi_beat_samples ? midi_beat_samples : (uint32_t)FS * 60u / (uint32_t)song.g[G_BPM];
+    return (song.g[G_CLOCK] || CROW_EXTERNAL) && midi_beat_samples ? midi_beat_samples : (uint32_t)FS * 60u / (uint32_t)song.g[G_BPM];
 }
 static uint32_t div_samples(uint32_t div)
 {
@@ -535,7 +535,7 @@ static void fx_buses(const int32_t *cho_in, const int32_t *dly_in, const int32_t
     uint32_t i, dl = delay_samples();
     int32_t fb = song.g[G_DFDBK] * 230, col = 2000 + song.g[G_DCOLOR] * 240;
     int32_t dmix = song.g[G_DMIX] * 258;
-    int32_t cdepth = song.g[G_CDEPTH] * 6, rt;
+    int32_t cdepth = song.g[G_CDEPTH] * 6;
     uint32_t cinc = LFO_INC[song.g[G_CRATE] & 127] / CTL;
     if (pf.ew1 && fb < THR_FB)
         fb += mulq16(THR_FB - fb, (uint32_t)pf.ew1 << 1);   /* ECHO THROW (perform.c): more feedback while held, 0.7
@@ -562,17 +562,7 @@ static void fx_buses(const int32_t *cho_in, const int32_t *dly_in, const int32_t
         y += mulq15(x << 1, dmix);
         wet[i] = y;
     }
-    rt = song.g[G_RTYPE];
-    rt = rt == 1 || rt == 2 ? rt : 0;
-    hl.side = 0;
-    if (rt != fx.rtype)
-        rev_switch(rev_in, wet, n, rt);
-    else if (rt == 2)
-        rev_hall(rev_in, wet, n);
-    else if (rt)
-        rev_spring(rev_in, wet, n);
-    else
-        rev_room(rev_in, wet, n);
+    hl.side=0;
 }
 
 /* after the buses: HALL's stereo difference to the left and from the right of the dry mix (the wet bus adds the
@@ -934,8 +924,39 @@ static __attribute__((noinline)) void perf_master(int32_t *out, uint32_t n)
     }
 }
 
+#if FELUCCA_KO
+/* Six mono sums before the stereo master. Pan and sends follow each fader.
+ * Ramp changes over a block without interrupting decoder or gate state. */
+static void crow_mix(uint32_t n){
+    static int32_t previous[CROW_BUSES];
+    static uint32_t last;
+    if(!crow_active){last=0;return;}
+    for(uint32_t k=0;k<CROW_BUSES;k++){
+        if(!(crow_active&(1u<<k)))continue;
+        const crow_strip_t *s=crow_strip+k;
+        int32_t gain=(crow_mutes&(1u<<k))?0:LEVEL_Q12[s->level&127];
+        int32_t start=(last&(1u<<k))?previous[k]:gain;previous[k]=gain;
+        if(!(start|gain))continue;
+        int32_t l=64-(s->pan>0?s->pan:0),r=64+(s->pan<0?s->pan:0);
+        int32_t a=start*256,inc=(gain-start)*256/(int32_t)n;
+        for(uint32_t j=0;j<n;j++){
+            a+=inc;
+            /* At most eight signed 16-bit voices. Pre-shift for Q12 headroom. */
+            int32_t x=((crow_audio[k][j]>>2)*(a>>8))>>10;
+            mix_l[j]+=(x*l)>>6;mix_r[j]+=(x*r)>>6;
+            send_d[j]+=(x*s->delay)>>7;
+            send_c[j]+=(x*s->chorus)>>7;
+            send_r[j]+=(x*s->reverb)>>7;
+        }
+    }
+    last=crow_active;
+}
+#endif
 static void mix_block(int32_t *out, uint32_t n)
 {
+#if FELUCCA_KO
+    crow_active=0;
+#endif
     uint32_t i;
     int perf;
     int32_t mg = fx_usb_fixed ? MASTER_FULL : (int32_t)song.master_q12;   /* (USB LEVEL FIXED: MASTER after) */
@@ -945,14 +966,15 @@ static void mix_block(int32_t *out, uint32_t n)
     perf = perf_begin(n);                               /* the FX hold layer at work (perform.c) */
     for (i = 0; i < (FELUCCA_SAMPLER_ONLY ? SAMPLER_PARTS : NPART); i++)
         mix_part(&trk[i], n);
+#if FELUCCA_KO
+    crow_mix(n);
+#endif
 #if FELUCCA_USB_SAMPLE
     ko_usb_audio(n);
 #endif
     if (perf)
         perf_pre(mix_l, mix_r, send_d, send_r, n);
     fx_buses(send_c, send_d, send_r, wet, n);
-    if (hl.side)
-        rev_side_mix(mix_l, mix_r, n);                  /* HALL: stereo */
     if (!FELUCCA_SAMPLER_ONLY && scope_mix)
         scope_take_mix(n);
     if (perf) {

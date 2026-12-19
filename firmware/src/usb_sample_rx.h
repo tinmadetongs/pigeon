@@ -1,12 +1,12 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* USB OUT is host-clocked mono PCM16 at 22050 Hz. IRQ produces, main loop consumes.
+/* USB OUT is host-clocked mono PCM16 at 44100 Hz. IRQ produces, main loop consumes.
  * Never wrap over unread samples: one overrun invalidates the take. */
 #ifndef USB_SAMPLE_POOL
 #define USB_SAMPLE_POOL __attribute__((section(".pool")))
 #endif
-#define USB_SAMPLE_N 2048u
+#define USB_SAMPLE_N 4096u
 static int16_t usb_sample_pcm[USB_SAMPLE_N] USB_SAMPLE_POOL;
-/* Preserve the F1 DMA landing area independently of the 46-byte
+/* Preserve the F1 DMA landing area independently of the 90-byte
  * stream limit. Only the reported, validated bytes enter the ring. */
 static uint8_t usb_sample_packet[256] __attribute__((aligned(4))) USB_SAMPLE_POOL;
 static struct {
@@ -20,7 +20,7 @@ static void usb_sample_reset(uint32_t alt)
 }
 static inline __attribute__((always_inline)) void usb_sample_take(const uint8_t *data,uint32_t bytes)
 {
-    if (bytes>46u || (bytes&1u)) { if(usb_sample.armed)usb_sample.fault=2; return; }
+    if (bytes>90u || (bytes&1u)) { if(usb_sample.armed)usb_sample.fault=2; return; }
     uint32_t n=bytes/2u,w=usb_sample.write,r=usb_sample.read;
     if(usb_sample.armed && n>USB_SAMPLE_N-(w-r)){usb_sample.fault=3;usb_sample.armed=0;return;}
     for(uint32_t i=0;i<n;i++) {

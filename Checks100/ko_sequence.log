@@ -1,0 +1,35 @@
+ui: 32-chop table retains existing metadata ABI                                ok
+ui: all 27 keys trigger distinct song chops                                    ok
+ui: second bank reaches chops 28..32                                           ok
+ui: black song key selects chop without muting                                 ok
+ui: SEQ opens sixteen-step mode                                                ok
+ui: REC arms stopped step entry without starting transport                     ok
+ui: stopped step entry writes chop before release                              ok
+ui: release wraps after step sixteen                                           ok
+ui: record LED shows current white-key step                                    ok
+ui: EDIT inserts a rest and advances cursor                                    ok
+ui: restored sample-end mode works before opening SEQ                          ok
+ui: sample-end playback overrides loop/latch without editing chop flags        ok
+ui: sample-end step waits for its actual voice                                 ok
+ui: sample-end progression follows actual pitched duration                     ok
+ui: tempo mode holds step until tempo boundary                                 ok
+ui: tempo mode advances on tempo boundary                                      ok
+ui: playback LED lights the black key of sounding chop                         ok
+ui: live recording LED follows step eleven                                     ok
+ui: voice stealing cannot deadlock sample-end mode                             ok
+ui: sample-end chord waits for its longest remaining voice                     ok
+ui: chord advances after all tracked voices finish                             ok
+ui: empty step waits one tempo step instead of spinning                        ok
+ui: sample-end sequence wraps exactly sixteen steps                            ok
+ui: sample-end wraps at custom three-step length                               ok
+ui: drum sample-end step waits for one-shot completion                         ok
+ui: drum sample-end mode advances after the hit                                ok
+ui: track selection keeps sequence page on enabled kit                         ok
+ui: unconfigured track returns to sample page                                  ok
+ui: sample-end captures queued attacks during engine fade                      ok
+ui: pending engine attack does not advance a step                              ok
+ui: delayed attack retains complete-chop timing                                ok
+ui: PLAY after step entry starts playback and keeps recording armed            ok
+ui: step five playing seventh physical key lights chop seven, not step five    ok
+ui: REC during playback restores current-step recording LED                    ok
+KO sequencer: PASSED

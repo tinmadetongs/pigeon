@@ -331,6 +331,13 @@ def compatibility():
     rc,out,err=cli([p,"--yes","--force"],dev)
     ok(rc==0 and dev.upgrades==2,"explicit CLI --force overrides unsupported-source guard")
 
+release=ROOT/"CROW-1.0.0rv2.fwsc"
+if release.exists():
+    product,image,_=I.load_package(release,False)
+    for identity,info in [("FM-1_016",None),("FM-1_900","CROW 1.0.0")]:
+        dev=FakeFM1(image,identity=identity,info=info)
+        rc,out,err=cli([str(release),"--yes"],dev)
+        ok(product=="FM-1_900" and rc==0 and not dev.bad and dev.upgrades==2 and "done: the FM-1 runs FM-1_900" in out,"CROW full release handshake from "+identity)
 compatibility()
 wire()
 installs()

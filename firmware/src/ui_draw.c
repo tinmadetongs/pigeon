@@ -277,12 +277,12 @@ static int head_slot(char *b)
     b[1] = b[2] = 0;
     if (chain.running) {
         s = chain.lane[k];
-        b[0] = s < 4u ? (char)('A' + s) : '-';
+        b[0] = s < 8u ? (char)('1' + s) : '-';
         return 1;
     }
-    if (!pat_from[k] || pat_from[k] > 4u)
+    if (!pat_from[k] || pat_from[k] > 8u)
         return 0;
-    b[0] = (char)('A' + pat_from[k] - 1u);
+    b[0] = (char)('1' + pat_from[k] - 1u);
     if (pat_from_sig(TSEL) != pat_from_h[k])
         b[1] = '*';
     return 1;
@@ -1286,7 +1286,7 @@ static void splash_band(uint32_t y, uint32_t h, int32_t ly, const char *const *l
     cv_blit(SPL_X0, y);
 }
 #ifndef PIGEON_SPLASH_TITLE
-#define PIGEON_SPLASH_TITLE "PIGEON V0.5 BETA"
+#define PIGEON_SPLASH_TITLE FW_DISPLAY_NAME " " CROW_VERSION
 #endif
 static void draw_splash(void)
 {
@@ -1299,16 +1299,16 @@ static void draw_splash(void)
         brand_splash_row(y, cv_px);
         cv_blit((240u-BRAND_SPLASH_W)/2u, y);
     }
-    /* The branded splash keeps its green text even with a monochrome UI palette. */
+    /* The branded splash keeps its purple text even with a monochrome UI palette. */
     uint8_t splash_mono = ux.mono;
     ux.mono = 0;
     /* Centre the credits in the open space between the wings. */
-    draw_text_line(0, 24, 168, &AF_M, PIGEON_SPLASH_TITLE, 0x87ed, 0, 1);
-    draw_text_line(0, 49, 168, &AF_S, "By The Shrimp Blimp", 0x87ed, 0, 1);
-    draw_text_line(0, 68, 168, &AF_S, "Based on Felucca V1.5.1", 0x87ed, 0, 1);
-    draw_text_line(0, 87, 168, &AF_S, "Font by Disastrid", 0x87ed, 0, 1);
+    draw_text_line(0, 24, 168, &AF_M, PIGEON_SPLASH_TITLE, 0xc4ff, 0, 1);
+    draw_text_line(0, 49, 168, &AF_S, "Base by TheShrimpBlimp", 0xc4ff, 0, 1);
+    draw_text_line(0, 68, 168, &AF_S, "Based on Felucca V1.5.1", 0xc4ff, 0, 1);
+    draw_text_line(0, 87, 168, &AF_S, "Font by Disastrid", 0xc4ff, 0, 1);
     /* Prefix the original signature in the artwork; keep its pixels untouched. */
-    draw_text_line(20, 211, 44, &AF_S, "logo by", 0x87ed, 0, 0);
+    draw_text_line(20, 211, 44, &AF_S, "logo by", 0xc4ff, 0, 0);
     ux.mono = splash_mono;
     lcd_sync();
 #else

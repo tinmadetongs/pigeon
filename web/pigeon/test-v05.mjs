@@ -26,7 +26,7 @@ const calls=[];const oldDevice=new Device(async([cmd])=>{calls.push(cmd);if(cmd=
 await assert.rejects(()=>oldDevice.writeBank(edited),/Install PIGEON v0.5/);assert.deepEqual(calls,[90,98],'unsupported firmware must not receive an erase command');
 const projectBytes=new Uint8Array(fs.readFileSync(new URL('../../build/expansion-project.funa',import.meta.url)));
 const archive={format:'pigeon-archive',version:1,bank:Buffer.from(edited).toString('base64'),bank_crc:crc(edited),objects:Array.from({length:10},(_,id)=>{const data=id===0||id===2?projectBytes:id===1?new Uint8Array([0,0,0,0]):new Uint8Array();return {id,size:data.length,crc:crc(data),data:Buffer.from(data).toString('base64')};})};
-validateArchive(archive);const summary=sessionInfo({image:edited,archive});assert.match(summary,/Complete session/);assert.match(summary,/Pattern A/);assert.match(summary,/Pattern B: empty/);assert.match(replacementNotice({image},{image:edited,archive}),/Complete session/);
+validateArchive(archive);const summary=sessionInfo({image:edited,archive});assert.match(summary,/Complete session/);assert.match(summary,/Pattern 1/);assert.match(summary,/Pattern 2: empty/);assert.match(replacementNotice({image},{image:edited,archive}),/Complete session/);
 console.log('v0.5 old-device write refusal and complete-session preview PASS');
 
 fs.writeFileSync(new URL('../../build/v05-session-fixture.pigeon',import.meta.url),JSON.stringify(archive));

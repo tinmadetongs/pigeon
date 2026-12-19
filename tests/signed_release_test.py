@@ -5,7 +5,7 @@ import os,re,subprocess
 from pathlib import Path
 root=Path(__file__).resolve().parents[1]
 os.chdir(root)
-version=re.search(r'^#define FW_DISPLAY_VERSION "v([^"\n]+)"$',Path('firmware/src/project_identity.h').read_text(),re.M)[1]
+version=re.search(r'^#define CROW_VERSION "([^"\n]+)"$',Path('firmware/src/project_identity.h').read_text(),re.M)[1]
 package=Path('build/signed')/f'pigeon-{version}.fwsc'
 assert package.read_bytes()==Path('build/pigeon.fwsc').read_bytes(), 'Staging must not alter package bytes'
 assert list(Path('build/signed').glob('*.fwsc'))==[package], 'Attest only the intended release package'

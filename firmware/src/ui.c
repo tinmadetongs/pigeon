@@ -371,7 +371,7 @@ static void pigeon_ui_guard(void)
     if (!ui.home || ui.page>=NPAGES) {ui.home=1;ui.page=0;ui.plk_src=0;ui.entry_open=0;ui.force=1;}
     for(uint32_t id=0;id<1u+FELUCCA_KO_DUAL;id++)
         if(ko_scratch[id].on && (ko.view!=30 || song.sel!=(id?2u:0u) || song.rec || song.playing))ko_scratch_stop(&trk[id?2:0]);
-    if (song.sel==1 && (ko.view==29 || ko.view==30)) {ko.view=0;ui.force=1;}
+    if (song.sel==1 && (ko.view==29 || ko.view==30 || ko.view==37)) {ko.view=0;ui.force=1;}
     if (ko.view>=KO_VIEW_COUNT) {ko.view=0;ui.force=1;}
     if ((ui.layer && !layer_supported(ui.layer)) || (ui.lock && !layer_supported(ui.lock))) {ui.layer=ui.lock=ui.ly=0;ui.force=1;}
 #endif

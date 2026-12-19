@@ -185,6 +185,10 @@ static volatile uint8_t midi_in_overflow;               /* audio ISR discards a 
 
 static int midi_enqueue(uint32_t pkt, uint32_t source)
 {
+#if FELUCCA_SAMPLER_ONLY && defined(ROUTE_SYNC)
+    uint32_t status=(pkt>>8)&255u;
+    if(CROW_EXTERNAL && status<0xF8u && (song.g[G_ROUTE]==ROUTE_SYNC || (status&0xE0u)!=0x80u))return 1;
+#endif
     uint32_t at = mi_w % MQ;
     if (midi_in_overflow)
         return 0;
@@ -269,8 +273,8 @@ static void midi_out_event(uint32_t pkt)            /* from the audio ISR */
 #define RX_COLL_LAST(a) , (a) + 3
 #define D_RX_TERMINALS 12,0x24,2,3,0x01,0x01,0,1,0,0,0,0, 9,0x24,3,4,0x01,0x03,0,3,0,
 #define D_RX_AS(a) 9,4,(a)+3,0,0,1,2,0,0, 9,4,(a)+3,1,1,1,2,0,0, \
-    7,0x24,1,3,1,1,0, 11,0x24,2,1,1,2,16,1,0x22,0x56,0, \
-    9,5,0x04,0x09,46,0,1,0,0, 7,0x25,1,0,0,0,0,
+    7,0x24,1,3,1,1,0, 11,0x24,2,1,1,2,16,1,0x44,0xAC,0, \
+    9,5,0x04,0x09,90,0,1,0,0, 7,0x25,1,0,0,0,0,
 #else
 #define RX_COLL(a)
 #define RX_COLL_LAST(a)
@@ -540,7 +544,7 @@ no_cdc:;
 #if FELUCCA_USB_SAMPLE
     fm1_usb_ep4_rxbuf(usb_sample_packet);
     /* Match AC79 USB0 usb_g_ep_config (1023 via the byte-wide SIE)
-     * and felucca-bsp. The UAC descriptor and PCM check stay at 46. */
+     * and felucca-bsp. The UAC descriptor and PCM check allow 90 bytes. */
     sie_wr(S_INDEX,4);sie_wr(S_RXMAXP,0xFF);sie_wr(S_RXCSR1,0x90);sie_wr(S_RXCSR2,0x40);
     usb_sample_reset(0);
 #endif

@@ -1,0 +1,45 @@
+ui: all eight saved                                                            ok
+ui: reload independent slot                                                    ok
+ui: reload independent slot                                                    ok
+ui: reload independent slot                                                    ok
+ui: reload independent slot                                                    ok
+ui: reload independent slot                                                    ok
+ui: reload independent slot                                                    ok
+ui: reload independent slot                                                    ok
+ui: reload independent slot                                                    ok
+ui: physical pattern key                                                       ok
+ui: physical pattern key                                                       ok
+ui: physical pattern key                                                       ok
+ui: physical pattern key                                                       ok
+ui: physical pattern key                                                       ok
+ui: physical pattern key                                                       ok
+ui: physical pattern key                                                       ok
+ui: physical pattern key                                                       ok
+ui: only reserved sectors                                                      ok
+ui: only reserved sectors                                                      ok
+ui: second commit                                                              ok
+ui: interrupted save rolls back                                                ok
+ui: only reserved sectors                                                      ok
+ui: only reserved sectors                                                      ok
+ui: second commit                                                              ok
+ui: interrupted save rolls back                                                ok
+ui: only reserved sectors                                                      ok
+ui: only reserved sectors                                                      ok
+ui: second commit                                                              ok
+ui: interrupted save rolls back                                                ok
+ui: only reserved sectors                                                      ok
+ui: only reserved sectors                                                      ok
+ui: second commit                                                              ok
+ui: interrupted save rolls back                                                ok
+ui: legacy overlap blocks erase                                                ok
+ui: legacy A-D decoded                                                         ok
+ui: auto migration                                                             ok
+ui: all cached sources in order                                                ok
+ui: all cached sources in order                                                ok
+ui: all cached sources in order                                                ok
+ui: all cached sources in order                                                ok
+ui: all cached sources in order                                                ok
+ui: all cached sources in order                                                ok
+ui: all cached sources in order                                                ok
+ui: all cached sources in order                                                ok
+ui: stops after 8                                                              ok

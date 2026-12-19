@@ -188,6 +188,10 @@ static uint32_t slc_count(const slc_src_t *s, uint32_t div)
 /* the slice a note plays (n slices): note - C4 - ROOT + START, mod n */
 static uint32_t slc_note_slice(const int16_t *p, uint32_t note, uint32_t n)
 {
+#if FELUCCA_KO
+    uint32_t width=p==trk[0].p?crow_widths[0]:p==trk[2].p?crow_widths[1]:0;
+    if(width && n)return (note/width)%n;
+#endif
     int32_t j = ((int32_t)note - SLC_BASE - p[P_ROOT] + p[P_E2]) % (int32_t)n;
     return (uint32_t)(j < 0 ? j + (int32_t)n : j);
 }
@@ -566,9 +570,12 @@ static void slice_note_on(track_t *t, voice_t *v)
         uint32_t attack=((c->rsv>>KO_ATTACK_SHIFT)&31u)*5u,release=((c->rsv>>KO_RELEASE_SHIFT)&31u)*10u;
         int32_t fine=c->cents*16,q=fine/100,rem=fine-q*100;if(rem<0){q--;rem+=100;}
         ko_voice_fine[id][vi]=(uint16_t)(((uint64_t)(pow2_q16(q)+(pow2_q16(q+1)-pow2_q16(q))*(uint32_t)rem/100u)*32768u)/pow2_q16(0));
+        crow_voice_bus[id][vi]=c->bus;
+        crow_voice_rate[id][vi]=c->rate_id && c->rate_id<6 ? crow_q16[c->rate_id]:0;
         ko_voice_gain[id][vi]=c->gain?c->gain:256;
         if(c->xfade && ko_tail_preview!=1)v->s[4]|=KO_V_FADE;
-        ko_voice_transpose[id][vi]=(int8_t)clamp(t->p[P_TRANS],-24,24);ko_env_flags[id][vi]=c->rsv;ko_env_gain[id][vi]=attack?0:32767;
+        uint32_t crow_width=crow_widths[id];
+        ko_voice_transpose[id][vi]=(int8_t)(clamp(t->p[P_TRANS],-24,24)+(crow_width?(int32_t)(v->note%crow_width):0));ko_env_flags[id][vi]=c->rsv;ko_env_gain[id][vi]=attack?0:32767;
         ko_env_attack[id][vi]=(uint16_t)(attack?32767u*CTL/(FS*attack/1000u):32767u);
         ko_env_release[id][vi]=(uint16_t)(release?32767u*CTL/(FS*release/1000u):0u);
 
@@ -871,7 +878,14 @@ static void slice_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, const
     if (pk & KO_VOICE)
         pitch += (int32_t)((pk >> 24) & 63u) - 24 + ko_voice_transpose[FELUCCA_KO_DUAL && t==trk+2][v-t->v];
 #endif
-    stepq = (pow2_q16(clamp(m->pitch16 - v->pitch_cur + pitch * 16, -1536, 576)) >> 8) * (s->rate >> 8);
+    uint32_t native_rate=s->rate;
+#if FELUCCA_KO
+    if(pk & KO_VOICE){
+        uint32_t r=crow_voice_rate[FELUCCA_KO_DUAL && t==trk+2][v-t->v];
+        if(r)native_rate=r;
+    }
+#endif
+    stepq = (pow2_q16(clamp(m->pitch16 - v->pitch_cur + pitch * 16, -1536, 576)) >> 8) * (native_rate >> 8);
 #if FELUCCA_KO
     if(pk & KO_VOICE)stepq=(uint32_t)(((uint64_t)stepq*ko_voice_fine[FELUCCA_KO_DUAL && t==trk+2][v-t->v])>>15);
     if(pk & KO_VOICE) {
@@ -964,6 +978,11 @@ static int32_t slice_keys(const track_t *t, uint32_t k)
 #if FELUCCA_KO
     if (ko_song(t)) {
         ko_state_t *ks=ko_track_state(t);
+        uint32_t w=crow_track_width(t);
+        if(w && k<27u){
+            const ko_table_t *tab=&ks->table[ks->current];
+            return tab->n && !tab->chop[(k/w)%tab->n].pad?(int32_t)k:255;
+        }
         int32_t pad = ko_pad(k);
         return pad < 0 || (uint32_t)pad + ks->bank * KO_PADS >= ks->table[ks->current].n ?
             255 : SLC_BASE + t->p[P_ROOT] + pad + ks->bank * KO_PADS;

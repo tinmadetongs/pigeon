@@ -16,8 +16,9 @@ else:
         photo = ImageOps.exif_transpose(original).convert('RGB')
         photo.thumbnail((240, 240), Image.Resampling.LANCZOS)
         # No crop: preserve the entire supplied portrait.
-        indexed = photo.quantize(colors=256, method=Image.Quantize.MEDIANCUT)
-    palette = indexed.getpalette()
+        indexed = photo.quantize(colors=2, method=Image.Quantize.MEDIANCUT)
+    palette = indexed.getpalette()[:768]
+    palette += [0]*(768-len(palette))
     colors = [((palette[i] >> 3) << 11) | ((palette[i+1] >> 2) << 5) | (palette[i+2] >> 3)
               for i in range(0, 768, 3)]
     # RGB565 can merge RGB888 palette entries; canonicalise only identical LCD
@@ -25,7 +26,8 @@ else:
     unique = list(dict.fromkeys(colors))
     remap = bytes(unique.index(c) for c in colors)
     pixels = indexed.tobytes().translate(remap)
-    colors = unique
+    colors = [0x9278 if c else 0 for c in unique]  # retain indexed silhouette and signature
+    assert len(colors)<=16  # two literal indices per byte
     # Lossless row codec: literals, repeated indices, or unchanged pixels above.
     # Dynamic programming chooses the smallest encoding; the LCD canvas retains
     # the previous row, so vertical copies need no additional RAM.
@@ -37,7 +39,7 @@ else:
         cost = [0]*(len(row)+1)
         choice = [None]*len(row)
         for at in range(len(row)-1,-1,-1):
-            options = [(n+1+cost[at+n], 0, n) for n in range(1,min(128,len(row)-at)+1)]
+            options = [((n+1)//2+1+cost[at+n], 0, n) for n in range(1,min(128,len(row)-at)+1)]
             for mode in (128,192):
                 for n in range(1,min(64,len(row)-at)+1):
                     if mode==128 and row[at+n-1]!=row[at]: break
@@ -49,7 +51,9 @@ else:
         while at<len(row):
             mode,n=choice[at]
             packed.append(mode+n-1)
-            if mode==0: packed.extend(row[at:at+n])
+            if mode==0:
+                for j in range(0,n,2):
+                    packed.append(row[at+j] | ((row[at+j+1] if j+1<n else 0)<<4))
             elif mode==128: packed.append(row[at])
             at+=n
         previous=row
@@ -67,7 +71,10 @@ else:
             elif control>=128:
                 n=(control&63)+1;row[x:x+n]=bytes([packed[a]])*n;a+=1;x+=n
             else:
-                n=control+1;row[x:x+n]=packed[a:a+n];a+=n;x+=n
+                n=control+1
+                for j in range(n):
+                    row[x+j]=(packed[a+j//2]>>(4*(j%2)))&15
+                a+=(n+1)//2;x+=n
         assert x==indexed.width
         decoded.extend(row);previous=row
     assert bytes(decoded)==pixels
@@ -95,10 +102,12 @@ static void brand_splash_row(uint32_t y, uint16_t *out)
             while(n--) out[x++]=c;
         } else {
             n=control+1u;
-            while(n--) {
-                uint16_t c=brand_splash_palette[brand_splash_rle[at++]];
+            for(uint32_t j=0;j<n;j++) {
+                uint32_t index=(brand_splash_rle[at+(j>>1)]>>((j&1u)*4u))&15u;
+                uint16_t c=brand_splash_palette[index];
                 out[x++]=(uint16_t)((c<<8)|(c>>8));
             }
+            at+=(n+1u)>>1;
         }
     }
 }

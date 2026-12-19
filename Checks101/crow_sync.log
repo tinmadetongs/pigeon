@@ -1,0 +1,120 @@
+ui: two saved patterns                                                         ok
+Port 1 mode 6
+ui: clock mode round trips                                                     ok
+ui: cancel before start                                                        ok
+ui: PLAY arms without running                                                  ok
+ui: clocks alone stay stopped                                                  ok
+ui: starts A with two repeats                                                  ok
+ui: program changes, pedal and bend are filtered                               ok
+ui: unassigned channel 5 stays silent                                          ok
+ui: live channel 6 follows route                                               ok
+ui: drums actually sound on the sequenced lane                                 ok
+ui: note off clears ownership                                                  ok
+ui: PLAY does not stop external run                                            ok
+ui: A repeats exactly once                                                     ok
+ui: advances to B                                                              ok
+ui: stopped clock holds B                                                      ok
+ui: continue resumes B                                                         ok
+ui: B loops to A with repeat restored                                          ok
+ui: multiple complete rounds                                                   ok
+ui: new Start rewinds                                                          ok
+ui: disarm releases editor                                                     ok
+ui: external live compose                                                      ok
+ui: arm A-D launcher                                                           ok
+ui: queue B on second white key                                                ok
+ui: queued until pattern end                                                   ok
+ui: B launched on boundary                                                     ok
+ui: bar launch still waiting                                                   ok
+ui: bar launch A                                                               ok
+ui: lost clock pauses                                                          ok
+ui: pattern disarm                                                             ok
+Port 1 mode 7
+ui: clock mode round trips                                                     ok
+ui: cancel before start                                                        ok
+ui: PLAY arms without running                                                  ok
+ui: clocks alone stay stopped                                                  ok
+ui: starts A with two repeats                                                  ok
+ui: program changes, pedal and bend are filtered                               ok
+ui: unassigned channel 5 stays silent                                          ok
+ui: live channel 6 follows route                                               ok
+ui: song 2 voice sounds over arrangement                                       ok
+ui: drums actually sound on the sequenced lane                                 ok
+ui: note off clears ownership                                                  ok
+ui: PLAY does not stop external run                                            ok
+ui: A repeats exactly once                                                     ok
+ui: advances to B                                                              ok
+ui: stopped clock holds B                                                      ok
+ui: continue resumes B                                                         ok
+ui: B loops to A with repeat restored                                          ok
+ui: multiple complete rounds                                                   ok
+ui: new Start rewinds                                                          ok
+ui: disarm releases editor                                                     ok
+ui: external live compose                                                      ok
+ui: arm A-D launcher                                                           ok
+ui: queue B on second white key                                                ok
+ui: queued until pattern end                                                   ok
+ui: B launched on boundary                                                     ok
+ui: bar launch still waiting                                                   ok
+ui: bar launch A                                                               ok
+ui: lost clock pauses                                                          ok
+ui: pattern disarm                                                             ok
+Port 2 mode 6
+ui: clock mode round trips                                                     ok
+ui: cancel before start                                                        ok
+ui: PLAY arms without running                                                  ok
+ui: clocks alone stay stopped                                                  ok
+ui: starts A with two repeats                                                  ok
+ui: program changes, pedal and bend are filtered                               ok
+ui: unassigned channel 5 stays silent                                          ok
+ui: live channel 6 follows route                                               ok
+ui: drums actually sound on the sequenced lane                                 ok
+ui: note off clears ownership                                                  ok
+ui: PLAY does not stop external run                                            ok
+ui: A repeats exactly once                                                     ok
+ui: advances to B                                                              ok
+ui: stopped clock holds B                                                      ok
+ui: continue resumes B                                                         ok
+ui: B loops to A with repeat restored                                          ok
+ui: multiple complete rounds                                                   ok
+ui: new Start rewinds                                                          ok
+ui: disarm releases editor                                                     ok
+ui: external live compose                                                      ok
+ui: arm A-D launcher                                                           ok
+ui: queue B on second white key                                                ok
+ui: queued until pattern end                                                   ok
+ui: B launched on boundary                                                     ok
+ui: bar launch still waiting                                                   ok
+ui: bar launch A                                                               ok
+ui: lost clock pauses                                                          ok
+ui: pattern disarm                                                             ok
+Port 2 mode 7
+ui: clock mode round trips                                                     ok
+ui: cancel before start                                                        ok
+ui: PLAY arms without running                                                  ok
+ui: clocks alone stay stopped                                                  ok
+ui: starts A with two repeats                                                  ok
+ui: program changes, pedal and bend are filtered                               ok
+ui: unassigned channel 5 stays silent                                          ok
+ui: live channel 6 follows route                                               ok
+ui: song 2 voice sounds over arrangement                                       ok
+ui: drums actually sound on the sequenced lane                                 ok
+ui: note off clears ownership                                                  ok
+ui: PLAY does not stop external run                                            ok
+ui: A repeats exactly once                                                     ok
+ui: advances to B                                                              ok
+ui: stopped clock holds B                                                      ok
+ui: continue resumes B                                                         ok
+ui: B loops to A with repeat restored                                          ok
+ui: multiple complete rounds                                                   ok
+ui: new Start rewinds                                                          ok
+ui: disarm releases editor                                                     ok
+ui: external live compose                                                      ok
+ui: arm A-D launcher                                                           ok
+ui: queue B on second white key                                                ok
+ui: queued until pattern end                                                   ok
+ui: B launched on boundary                                                     ok
+ui: bar launch still waiting                                                   ok
+ui: bar launch A                                                               ok
+ui: lost clock pauses                                                          ok
+ui: pattern disarm                                                             ok
+SYNC errors 0

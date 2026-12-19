@@ -1,0 +1,13 @@
+ui: 33.075 selection and 28 s available                                        ok
+ui: 44100 input to 33075 native frames                                         ok
+ui: exact 1 second monitor                                                     ok
+ui: high-rate whole take                                                       ok
+ui: 11k addition to 33k song                                                   ok
+ui: high-rate slot insert                                                      ok
+ui: rate 5 survives reload                                                     ok
+ui: mixed drum kit                                                             ok
+ui: full 33k capture bounded                                                   ok
+12.5k gain 0.92980
+ui: high-band response                                                         ok
+20k gain 0.00078
+ui: high-band response                                                         ok
